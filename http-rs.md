@@ -1,0 +1,124 @@
+# http-rs
+Module for design and servicing of REST APIs
+
+## Overview
+The http-rs module is designed to define HTTP REST APIs and provide them as executable services.
+
+#### Example (hello-api.js):
+<pre>
+var rs = require('http/rs');
+
+var helloApi = rs.api();
+helloApi
+  .resource("")
+    .get()
+      .serve(function(ctx, request, response){
+         response.println("Hello there!");
+       });
+
+helloApi.service().execute();
+</pre>
+
+Sending `GET /services/js/v3/test/hello-api.js` to the server, hosting the piece of code above in `test/hello-api.js` will return response body `"Hello there!"`.
+The stages in provisioning of a new REST API are examined in greater detail in the following sections.
+
+## Define REST APIs
+
+### New API Definition
+
+`rs.api(oConfiguration?)`  
+
+We start defining a new API with: `var helloApi = rs.api()`. This returns a new instance that we can use to model our API.  
+Alternatively, we could initialize the API with a configuration JavaScript object so we don't start from scratch. The model of the configuration object will be discussed below.
+
+### API Resource Definition
+
+`api.resource(sPath)`  
+
+Next, we would like to define the resource that our API will expose" `helloApi.resource("");`.  
+This creates a new resource definition instance with the given path, or returns an existing one, if any. The first parameter of the `resource` method is a string that defines the path of this resource. It can be changed using the `path(sPath)` method of the resource instance. 
+You can explore a resource configuration by invoking the `configuration()` method on it.
+
+### Resource Verb (Method) Handler Definition
+
+`resource.get()`  
+`resource.post()`  
+`resource.put()`  
+`resource["delete"]()` and `resource.remove()`    
+`resource.method('methodName', oConfiguration?)` and `resource.verb('methodName', oConfiguration?)`    
+
+Now, we need to define an HTTP Verb for a resource: `resource.get()`. This returns a new verb handler definition instance.
+
+### Resource Verb (Method) Handler Constraints Definition 
+
+`resource.get().consumes(arrMimeTypes)`
+`resource.get().produces(arrMimeTypes)`
+
+Optionally, but also quite likely, we will add some constraints on the data type consumed and produced by our resource verb handler: `resource.get().consumes(["*/json"]).produces(["application/json"])`  
+At execution time, these will be matched for compatibility against the HTTP request to the resource before delegating to the handler processing function. You can use wildcards (*) in the MIME types arguments both for type and sub-type and it will be considered as *anything* during the execution.
+
+### Resource Verb (Method) Handler Execution Functions Definition 
+
+`resource.get().before(fCb)`  
+`resource.get().serve(fCb)`    
+`resource.get().catch(fCb)`  
+`resource.get().finally(fCb)`  
+
+A valid, executable verb handler requires at least the `serve` callback function to be execution:  
+<pre>
+resource.get().serve(function(ctx, request, response){
+   response.println('OK');
+});
+</pre>
+The rest are optional and/or have default implementations.  
+The flow of execution of the callback is the following.  
+Provided that a handler is matched for execution, the control flow will invoke the callbacks using the following schema (pseudocode): 
+<pre>
+try{
+  before(ctx, request, response);
+  serve(ctx, request, response);
+} catch(err){
+  catch(ctx, err, request, response);
+} finally {
+  finally();
+}
+</pre>
+
+Errors throw from the `before` and `serve` callbacks are delegated to the `catch` callback. There is a default `catch` callback that sends formatted error back in the response and it can be overridden using the `catch` method. The finally callback is invoked after the response has been flushed and closed (regardless if in error or success) and can be used to cleanup resources.
+
+### Defining readonly APIs
+
+`api.readonly()`  
+
+An obvious way of defining readonly APIs is to use only the `GET` verbs definitions. In some cases though APIs can be created from external configuration that also contains other verb handlers, or we can receive an API instance form another module factory or we want to support two instances of the same API with minimal code. In these cases, we already non-GET verbs that we have to get rid of somehow. Here the `readonly` method steps in and does exactly this - removes all but the GET resource handlers if any.
+
+### Finding a Resource Verb Handler
+
+`api.find(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
+
+Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource verb*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
+
+### Disabling a Resource Verb Handler
+
+`api.disable(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
+
+Similar to the use cases explored for the `readonly` method above yo might not be in full control of the definition of the API, but rather *takeover* at some point. Similar to the `readonly` method, this one will remove the handler definition identified by the four parameters - *resource path*, *resource verb*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order), but it will do it for any verb, not only 'GET'. In that sense `readonly` is a specialization of this one only for GET verbs.
+
+## Construct executable REST service
+
+`api.service()`
+
+An API definition can be used to construct service instances. Each invocation of `api.service()` creates a new service instance, which is capable of matching HTTP requests to the API definition and invoke the callback handlers in the execution flow described above.
+
+
+## Execute REST service
+
+`service.execute(request?, response?)`
+
+An REST API service instance obtained with `api.service()` can be executed with: `api.service().execute()`. With a valid request and response, this will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.
+
+## API definition model
+In progress. Check back later.
+
+## API
+In progress. Check back later.
