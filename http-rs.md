@@ -218,6 +218,8 @@ In progress. Check back later.
 - param oConfiguration (optional)
 - returns: RestAPI
 Produces new API definition instance, optionally initialized with the oConfiguration parameter.
+### service()
+- returns HttpController
 
 ## RestAPI
 ### resource(sPath)
@@ -227,8 +229,6 @@ Produces new API definition instance, optionally initialized with the oConfigura
 ### find(sPath, sverb, arrConsumes, arrProduces)
 ### disable(sPath, sverb, arrConsumes, arrProduces)
 ### readonly()
-### service()
-- returns HttpController
 
 # Resource
 ### configuration()
