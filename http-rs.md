@@ -209,6 +209,21 @@ An REST API service instance obtained with `api.service()` can be executed with:
 
 # API definition model
 In progress. Check back later.
+Schema:  
+<pre>
+{
+  <sPath>: {
+    <sVerb>: [{
+      consumes: ["types/subtype|*/subtype|type/*|*/*"]
+      produces: ["types/subtype|*/subtype|type/*|*/*"]
+      before: Function
+      serve: Function
+      catch: Function
+      finally: Function
+    }]
+  }
+}
+</pre>
 
 # API
 In progress. Check back later.
