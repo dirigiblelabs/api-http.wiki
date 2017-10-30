@@ -1,7 +1,3 @@
-# http-rs
-Module for design and servicing of REST APIs
-
-## Overview
 The http-rs module is designed to define HTTP REST APIs and provide them as executable services.
 
 #### Example (hello-api.js):
@@ -21,6 +17,8 @@ helloApi.service().execute();
 
 Sending `GET /services/js/v3/test/hello-api.js` to the server, hosting the piece of code above in `test/hello-api.js` will return response body `"Hello there!"`.
 The stages in provisioning of a new REST API are examined in greater detail in the following sections.
+
+# Overview
 
 ## Define REST APIs
 
@@ -117,8 +115,8 @@ An API definition can be used to construct service instances. Each invocation of
 
 An REST API service instance obtained with `api.service()` can be executed with: `api.service().execute()`. With a valid request and response, this will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.
 
-## API definition model
+# API definition model
 In progress. Check back later.
 
-## API
+# API
 In progress. Check back later.
