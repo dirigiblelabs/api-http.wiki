@@ -212,3 +212,55 @@ In progress. Check back later.
 
 # API
 In progress. Check back later.
+
+## http-rs (module exported)
+### api(oConfiguration?)
+- param oConfiguration (optional)
+- returns: RestAPI
+Produces new API definition instance, optionally initialized with the oConfiguration parameter.
+
+## RestAPI
+### resource(sPath)
+- param sPath
+- returns Resource
+### configuration()
+### find(sPath, sverb, arrConsumes, arrProduces)
+### disable(sPath, sverb, arrConsumes, arrProduces)
+### readonly()
+### service()
+- returns HttpController
+
+# Resource
+### configuration()
+- returns Object
+### resource.get()
+- returns ResourceVerbHandler
+### resource.post()
+- returns ResourceVerbHandler
+### resource.put()
+- returns ResourceVerbHandler
+### resource.delete()
+- returns ResourceVerbHandler
+### resource.remove()
+- returns ResourceVerbHandler
+### resource.method(sMethodName, oConfiguration?)
+- returns ResourceVerbHandler
+### resource.verb(sMethodName', oConfiguration?)
+- returns ResourceVerbHandler
+
+## ResourceVerbHandler
+### consumes(arrMimeTypeStrings)
+- returns ResourceVerbHandler
+### produces(arrMimeTypeStrings)
+- returns ResourceVerbHandler
+### before(fCallback)
+- returns ResourceVerbHandler
+### serve(fCallback)
+- returns ResourceVerbHandler
+### catch(fCallback)
+- returns ResourceVerbHandler
+### finally(fCallback)
+- returns ResourceVerbHandler
+
+## HttpController
+### execute(request?, response?)
