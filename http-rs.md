@@ -27,7 +27,19 @@ The stages in provisioning of a new REST API are examined in greater detail in t
 `rs.api(oConfiguration?)`  
 
 We start defining a new API with: `var helloApi = rs.api()`. This returns a new instance that we can use to model our API.  
-Alternatively, we could initialize the API with a configuration JavaScript object so we don't start from scratch. The model of the configuration object will be discussed below.
+Alternatively, we could initialize the API with a configuration JavaScript object so we don't start from scratch. 
+<pre>
+rs.api({
+  "": {
+    "get": [{
+      "serve": function(ctx, request, response){
+        response.println("Hello there!");
+      }
+    }]
+  }
+})
+</pre>
+The model of the configuration object will be discussed below.
 
 ### API Resource Definition
 
