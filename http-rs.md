@@ -214,12 +214,12 @@ Schema:
 {
   pathString: {
     verbString: [{
-      consumes: ["types/subtype|*/subtype|type/*|*/*"]
-      produces: ["types/subtype|*/subtype|type/*|*/*"]
-      before: Function
-      serve: Function
-      catch: Function
-      finally: Function
+      "consumes": ["types/subtype|*/subtype|type/*|*/*"]
+      "produces": ["types/subtype|*/subtype|type/*|*/*"]
+      "before": Function
+      "serve": Function
+      "catch": Function
+      "finally": Function
     }]
   }
 }
