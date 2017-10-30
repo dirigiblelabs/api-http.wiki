@@ -212,8 +212,8 @@ In progress. Check back later.
 Schema:  
 <pre>
 {
-  <sPath>: {
-    <sVerb>: [{
+  pathString: {
+    verbString: [{
       consumes: ["types/subtype|*/subtype|type/*|*/*"]
       produces: ["types/subtype|*/subtype|type/*|*/*"]
       before: Function
