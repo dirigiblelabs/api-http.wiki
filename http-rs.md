@@ -7,7 +7,7 @@ var rs = require('http/rs');
 // serve GET HTTP requests sent to resource path "" (i.e. directly to hello-api.js)
 rs.service()
   .resource("")
-    .get(serve(function(ctx, request, response){
+    .get(function(ctx, request, response){
          response.println("Hello there!");
        })
   .execute();
