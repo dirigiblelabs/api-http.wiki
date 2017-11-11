@@ -5,7 +5,7 @@ The http-rs module is designed to create and run a broad range of HTTP REST Serv
 var rs = require('http/rs');
 
 // serve GET HTTP requests sent to resource path "" (i.e. directly to hello-api.js)
-var helloApi = rs.service()
+rs.service()
   .resource("")
     .get(serve(function(ctx, request, response){
          response.println("Hello there!");
