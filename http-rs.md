@@ -1,18 +1,16 @@
-The http-rs module is designed to define HTTP REST APIs and provide them as executable services.
+The http-rs module is designed to create and run a broad range of HTTP REST Services.
 
-#### Example (hello-api.js):
+#### An very simple example (hello-api.js):
 <pre>
 var rs = require('http/rs');
 
-var helloApi = rs.api();
-helloApi
+// serve GET HTTP requests sent to resource path "" (i.e. directly to hello-api.js)
+var helloApi = rs.service()
   .resource("")
-    .get()
-      .serve(function(ctx, request, response){
+    .get(serve(function(ctx, request, response){
          response.println("Hello there!");
-       });
-
-helloApi.service().execute();
+       })
+  .execute();
 </pre>
 
 Sending `GET /services/js/v3/test/hello-api.js` to the server, hosting the piece of code above in `test/hello-api.js` will return response body `"Hello there!"`.
