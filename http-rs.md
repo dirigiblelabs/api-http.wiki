@@ -13,16 +13,111 @@ rs.service()
   .execute();
 </pre>
 
-Sending `GET /services/js/v3/test/hello-api.js` to the server, hosting the piece of code above in `test/hello-api.js` will return response body `"Hello there!"`.
-The stages in provisioning of a new REST API are examined in greater detail in the following sections.
+Sending `GET /services/js/v3/test/hello-api.js` to the server, hosting the piece of code above in `test/hello-api.js` will return response body `"Hello there!"`.  
 
 # Overview
 
+Consider the simple sample above. Let's have a closer look at the methods chained in this fluent API.  
+
+First, we requested a new REST service instance from the framework:  
+
+`rs.service()`  
+
+Next, we configured the instance to serve HTTP GET requests sent to root path "" using the supplied function:  
+<pre>
+.resource("")
+  .get(function(ctx, request, response){
+       response.println("Hello there!");
+  })
+</pre>
+
+Technically, configuration is not required to execute a service, but obviously it will do nothing if you don't instruct it what to do. 
+Finally, we run the service:  
+
+`.execute();`
+
+Now, this is a fairly simplistic example aiming to give you a hint of how you can bring up a REST API to life with http-rs and there is a whole lot more that we shall explore in the next sections.
+
 ## Define REST APIs
+
+First, let us emphasize that on almost every stage of design and run of a REST API you can choose between two options. You can either configure your service using the http-rs fluent API for mappings design, or you can supply a configuration object and have it done in one step. For example, the simple sample that we started with, is completely identical with this one which uses a configuration object and provides it to the `service` function:  
+
+<pre>
+rs.service({
+  "": {
+    "get":[{
+      "serve": function(ctx, request, response){
+         response.println("Hello there!");
+       }
+    }]
+  }
+}).execute();
+</pre>
+
+It is also completely identical with this one: 
+
+<pre>
+rs.service()
+  .resource("", {
+    "get":[{
+      "serve": function(ctx, request, response){
+         response.println("Hello there!");
+       }
+    }]
+  }).execute();
+</pre>
+
+or this one:
+
+<pre>
+rs.service()
+  .resource("")
+    .get([{
+        "serve": function(ctx, request, response){
+          response.println("Hello there!");
+        }
+     }]).execute();
+</pre>
+
+You probably noticed the `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences. But we could equally be entirely explicit and write it like this:  
+
+<pre>
+rs.service()
+  .resource("")
+    .get()
+      .serve(function(ctx, request, response){
+         response.println("Hello there!");
+       })
+  .execute();
+</pre>
+
+So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method so out first variant was applicable only if there's not much more to setup.
+
+Not, there is also this third configuration option that combines the fluent API and a configuration option. Using it essentially you will be exploiting the fluent API to configure your service but you will not start form scratch as you will supply a configuration option. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it. For example:
+
+<pre>
+rs.service({
+  "": {
+    "get":[{
+      "serve": function(ctx, request, response){
+         response.println("Hello there!");
+       }
+    }]
+  }
+})
+.resource("")
+    .post()
+      .serve(function(ctx, request, response){
+         console.info(request.readText());
+       })
+.execute();
+</pre>
+
+This is useful, when you have some basis protocol and you want to enhance or override it. 
 
 ### New API Definition
 
-`rs.api(oConfiguration?)`  
+`rs.api(oConfiguration?)` 
 
 We start defining a new API with: `var helloApi = rs.api()`. This returns a new instance that we can use to model our API.  
 Alternatively, we could initialize the API with a configuration JavaScript object so we don't start from scratch. The example below is equivalent to the definition created with the API above.
@@ -41,6 +136,7 @@ rs.api({
 </pre>
 The model of the configuration object will be discussed below.
 
+** Not adapted to the new API yet. May contain obsolete sections **
 ### API Resource Definition
 
 `api.resource(sPath)`  
