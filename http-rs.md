@@ -32,6 +32,7 @@ Next, we configured the instance to serve HTTP GET requests sent to root path ""
 </pre>
 
 Technically, configuration is not required to execute a service, but obviously it will do nothing if you don't instruct it what to do. 
+
 Finally, we run the service:  
 
 `.execute();`
@@ -93,7 +94,7 @@ rs.service()
 
 So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method so out first variant was applicable only if there's not much more to setup.
 
-Not, there is also this third configuration option that combines the fluent API and a configuration option. Using it essentially you will be exploiting the fluent API to configure your service but you will not start form scratch as you will supply a configuration option. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it. For example:
+Note that there is also this third configuration option that combines the fluent API and a configuration option. Using it essentially you will be exploiting the fluent API to configure your service but you will not start from scratch as you will supply a configuration option. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it. For example:
 
 <pre>
 rs.service({
