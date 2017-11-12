@@ -41,7 +41,7 @@ Now, this is a fairly simplistic example aiming to give you a hint of how you ca
 
 ## Define REST APIs
 
-First, let us emphasize that on almost every stage of design and run of a REST API you can choose between two options. You can either configure your service using the http-rs fluent API for mappings design, or you can supply a configuration object and have it done in one step. For example, the simple sample that we started with, is completely identical with this one which uses a configuration object and provides it to the `service` function:  
+First, let us emphasize that on almost every stage of design and run of a REST API you can choose between two options. You can either configure your service using the http-rs fluent API for mappings design, or you can supply a configuration object and have it done in one step. For example, the simple sample that we started with, is completely identical with this one, which uses a configuration object and provides it to the `service` function:  
 
 <pre>
 rs.service({
@@ -92,7 +92,7 @@ rs.service()
   .execute();
 </pre>
 
-So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method so out first variant was applicable only if there's not much more to setup.
+So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method, such as the content media types that it consumes or produces, so out first variant was applicable only if there's not much more to setup.
 
 Note that there is also this third configuration option that combines the fluent API and a configuration option. Using it essentially you will be exploiting the fluent API to configure your service but you will not start from scratch as you will supply a configuration option. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it. For example:
 
