@@ -45,6 +45,18 @@ Now, this is a fairly simplistic example aiming to give you a hint of how you ca
 
 Creating new service instances is a simple as invoking `rs.service()`. That returns a configurable and/or executable instance of the `HttpController` class.
 
+## Executing REST service
+
+`execute(request?, response?)`
+
+To request a REST service to process request and response objects, you need to invoke its execute method. It is defined by the service instance (HttpController) obtained with `rs.service()` and can be executed with: `rs.service().execute()`. The fluent configuration API also provides references to the method so you can invoke it on any stage. 
+
+With a valid request and response, this an execute invocation will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.  
+
+What you need to consider is that this is the final method invocation. Even if you retain a reference to a configuration object and change it after that it will be irrelevant since the response will be flushed and closed by then.  
+
+> Note that the request and response parameters of the execute method are optional. If you don't supply them, the service will take the request/response objects that were used to request the script. Most of the time this is what you want. However, supplying your own request and response arguments can be very handy for testing as you can easily mock and inspect them.
+
 ## Configuration
 
 There are three options as far as configuration is concerned. 
@@ -383,15 +395,7 @@ handler.serve = function(){
 }
 </pre>
 
-## Execute REST service
-
-`service.execute(request?, response?)`
-
-An REST API service instance (HttpController) obtained with `rs.service()` can be executed with: `rs.service().execute()`. With a valid request and response, this will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.
-
-> Note that the request and response parameters of the execute method are optional. If you don't supply them, the service will take the request/response objects that were used to request the script. Most of the time this is what you want. However, supplying your own request and response arguments can be very handy for testing as you can easily mock and inspect them.
-
-# API definition model
+# JS Configuration object schema
 In progress. Check back later.
 Schema:  
 <pre>
@@ -420,7 +424,7 @@ Produces new API definition instance, optionally initialized with the oConfigura
 ### service()
 - returns HttpController
 
-## RestAPI
+## ResourceMappings
 ### resource(sPath)
 - param sPath
 - returns Resource
@@ -447,7 +451,7 @@ Produces new API definition instance, optionally initialized with the oConfigura
 ### resource.verb(sMethodName', oConfiguration?)
 - returns ResourceVerbHandler
 
-## ResourceVerbHandler
+## ResourceMethod
 ### consumes(arrMimeTypeStrings)
 - returns ResourceVerbHandler
 ### produces(arrMimeTypeStrings)
