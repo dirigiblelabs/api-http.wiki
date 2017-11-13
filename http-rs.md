@@ -102,6 +102,37 @@ Resource class API (link pending)
 
 ### Defining HTTP methods allowed for a resource
 
+`resource.get()`  
+`resource.post()`  
+`resource.put()`  
+`resource["delete"]()` and `resource.remove()`    
+`resource.method()`
+
+By default, only the HTTP request methods that you have configured for a resource are allowed. The fluent API of `Resource` instances, obtained with the `resource(sPath)` method that we discussed above, expose the most popular REST API methods (`get`,`post`,`put` and `delete`). They are simply aliases for the generic method `method`.
+Whichever we consider, we have three options here.  
+
+First, we can invoke the method with no arguments, that we can further configure with fluent API:  
+
+`rs.resource('').get().serve(function(){})`  
+
+Second, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup:  
+
+`rs.resource('').get(function(){})`  
+
+Third, we can use configuration object for this method and optionally continue configuring it.
+
+<pre>
+rs.service()
+  .resource("")
+    .get([{
+        "serve": function(ctx, request, response){
+          response.println("Hello there!");
+        }
+     }]).execute();
+</pre>
+
+Either way we receive a ResourceMethod instance that we can further configure.
+
 ### Defining accepted content types
 
 ### Defining consumed content types
