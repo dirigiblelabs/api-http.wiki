@@ -396,7 +396,7 @@ It is also possible to convert between the two:
 
 ### Finding a ResourceMethod
 
-`rs.service().find(sPath, sMethod, arrConsumesTypes, arrProducesTypes)`
+`rs.service().mappings().find(sPath, sMethod, arrConsumesTypes, arrProducesTypes)`
 
 Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource method*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
 
