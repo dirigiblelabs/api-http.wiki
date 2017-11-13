@@ -388,7 +388,7 @@ Both are represent configuration but while the mappings are sort of internal, *p
 
 It is also possible to convert between the two:  
 
-`rs.service(jsConfig).mappings()`
+`rs.service(jsConfig).mappings()`  
 `rs.service().resource().configuration()` 
 
 ### Finding a ResourceMethod
@@ -455,7 +455,7 @@ Schema:
 <pre>
 {
   pathString: {
-    verbString: [{
+    methodString: [{
       "consumes": ["types/subtype|*/subtype|type/*|*/*"]
       "produces": ["types/subtype|*/subtype|type/*|*/*"]
       "before": Function
@@ -466,6 +466,14 @@ Schema:
   }
 }
 </pre>
+
+- pathString is a string that represents the resource path. There could be 0 or more such non-overlapping members.  
+- methodString is a string for the HTTP resource method. There could be 0 or more such non-overlapping members.  
+- The value of methodString is an array of 0 or more objects, each defining a request method processing that will be executed under unique conditions (constraints) that match the request. 
+- A component in the methodString array, can consist of constraints (consumes, produces) and request processing flow event handlers (before, serve, catch, finally)  
+- consumes value is an array of 0 or more strings, each a valid MIME type string formatted as types/subtype. Can be undefined.
+- produces value is an array of 0 or more strings, each a valid MIME type string formatted as types/subtype. Can be undefined.
+- before, serve, catch and finally values are functions. Except for the serve function, the rest can be undefined.
 
 # API
 In progress. Check back later.
