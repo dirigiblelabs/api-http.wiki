@@ -117,46 +117,34 @@ Resource class API (link pending)
 `resource.method()`
 
 By default, only the HTTP request methods that you have configured for a resource are allowed. The fluent API of `Resource` instances, obtained with the `resource(sPath)` method that we discussed above, exposes the most popular REST API methods (`get`,`post`,`put` and `delete`). They are simply aliases for the generic method `method`.
-Whichever we consider, we have three options here.  
+Whichever we consider, we will receive a `ResourceMethod` instance from the invocation and its API will allow us to specify processing functions and further specify constraints on the request/response for which they are applicable:
 
-First, we can invoke the method with no arguments, that we can further configure with fluent API:  
+`rs.resource('').get().produces(["application/json"]).serve(function(){})`  
 
-`rs.resource('').get().serve(function(){})`  
-
-Second, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#shortcuts) below):  
+Alternatively, as we have already seen, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#shortcuts) below):  
 
 `rs.resource('').get(function(){})`  
 
-Third, we can use configuration object for this method and optionally continue configuring it, which is discussed in the [Advanced](#advanced) section.
+We can also use configuration object as a third option and this will be discussed in the [Advanced](#advanced) section.  
+The samples here are all for configuring HTTP GET Method but the usage pattern is still the same for all:  
 
-Either way we receive a `ResourceMethod` instance that we can further configure.
+`rs.resource('').post().consumes(["application/json"]).serve(function(){})`  
 
 #### Shortcuts
 
-You probably noticed in an example above a newly introduced `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences.  But we could equally be entirely explicit and write it like this:  
+You already noticed that instead of explicitly using serve to configure callback for serving the requests we could directly provide the function as argument to the method configuring the HTTP method (e.g. `get`). So why bother provisioning an explicit `serve` function in the first place then? The answer is that `serve` configures only one of the callback functions that are triggered during the request processing flow. And this *shortcut* is handy if it is only `serve` that you are interested into configuring. Of course, nothing prevents you also from using the shortcut and still configure the other callback functions, unless you find it confusing. These are all valid options. Find out more about configuring request processing callback functions in the section dedicated to this.
 
-<pre>
-rs.service()
-  .resource("")
-    .get()
-      .serve(function(ctx, request, response){
-         response.println("Hello there!");
-       })
-  .execute();
-</pre>
+### Defining content types that an API consumes and produces
 
-So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method, such as the content media types that it consumes or produces, so out first variant was applicable only if there's not much more to setup. We will take a closer look at the different configuration options later on.
+`rs.resource("").get().produces("[application/json]")`  
+`rs.resource("").post().consumes("[application/json]")`  
+`rs.resource("").put().consumes("[application/json]").produces("[application/json]")`  
 
-### Defining content types that an API produces
+Optionally, but also quite likely, we will add some constraints on the data type consumed and produced by the resource method handler that we configure.   
+At request processing runtime, these constraints will be matched for compatibility against the HTTP request headers before delegating to the handler processing function. You can use wildcards (*) in the MIME types arguments both for type and sub-type and it will be considered as *anything* during the execution:  
 
-`resource.get().produces(arrMimeTypes)`
-
-Optionally, but also quite likely, we will add some constraints on the data type consumed and produced by our resource verb handler: `resource.get().consumes(["*/json"]).produces(["application/json"])`  
-At execution time, these will be matched for compatibility against the HTTP request to the resource before delegating to the handler processing function. You can use wildcards (*) in the MIME types arguments both for type and sub-type and it will be considered as *anything* during the execution.
-
-### Defining content types that an API consumes
-
-`resource.get().consumes(arrMimeTypes)`
+`rs.resource("").post().consumes("[*/json]")`  
+`rs.resource("").post().consumes("[*/*]")`  
 
 ### Defining request handling function
 
