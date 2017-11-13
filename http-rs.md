@@ -1,6 +1,6 @@
 # Dirigible http-rs Module Guide
 
-The http-rs module is designed to design and run a broad range of HTTP REST Services.
+The http-rs module is designed to define and run a broad range of HTTP REST Services.
 
 #### A very simple example (hello-api.js):
 <pre>
@@ -39,23 +39,34 @@ Finally, we run the service:
 
 `.execute();`
 
-Now, this is a fairly simplistic example aiming to give you a hint of how you can bring up a REST API to life with http-rs and there is a whole lot more that we shall explore in the next sections.
+Now, this is a fairly simplistic example aiming to give you a hint of how you can bring up a REST API to life with **http-rs** and there is a whole lot more that we shall explore in the next sections.
 
 ## Creating new REST services
 
-Creating new service instances is a simple as invoking `rs.service()`. That returns a configurable and/or executable instance of the `HttpController` class.
+`rs.service()`  
 
-## Executing REST service
+Creating new service instances is a simple as invoking `rs.service()`. That returns a configurable and/or executable instance of the `HttpController` class. The controller API allows to 
+- start configuring rest service (method `resource`) 
+- trigger request/response processing by REST services (method `execute`) 
+ 
+and a couple of more advanced activities, which will be reviewed in the Advanced section below.
 
-`execute(request?, response?)`
+## Serving requests
 
-To request a REST service to process request and response objects, you need to invoke its execute method. It is defined by the service instance (`HttpController`) obtained with `rs.service()` and can be executed with: `rs.service().execute()`. The fluent configuration API also provides references to the method so you can invoke it on any stage, e.g.: `rs.service().resource("").get().execute()` 
+`execute()`
 
-With a valid request and response, this an execute invocation will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.  
+The mechanism for serving requests is implemented in the `HttpController`'s `execute` method. It will try to match the request to the service API configuration and upon success it will trigger the callback functions execution flow that will ultimately process the request and response. Or it will send a Bad Request error to the client otherwise. The request and response objects are implicitly those that were used to request the script where the execute method invocation occurred. But they can be exchanged for others as shown in the Advanced section. 
 
-What you need to consider is that this is the final method invocation. Even if you retain a reference to a configuration object and change it after that it will be irrelevant since the response will be flushed and closed by then.  
+The `execute` method is defined in the service instance (class `HttpController`) obtained with `rs.service()` and can be triggered with e.g. `rs.service().execute()`. The fluent configuration API also provides numerous references to the method so you can invoke it on any stage. For example,
 
-## Configuration
+`rs.service().resource("").get().execute()`  
+`rs.service().resource("").get().produces(["text/json"]).execute()`  
+
+are all valid ways to serve requests.
+
+What you need to consider is that `execute` must be the final method invocation. Even if you retain a reference to a configuration object and change it after that, it will be irrelevant since the `response` will be flushed and closed by then.
+
+## Configuring services
 
 There are three options as far as configuration is concerned. 
 - You can start from scratch and build the configuration using the rs fluent API, or
@@ -64,9 +75,9 @@ There are three options as far as configuration is concerned.
 
 > **Configuration objects**  
 A configuration object is a JS object with canonical structure that rs can interpret. We will discuss its schema later on in this guide. For now, let's just consider that it's the same thing that the fluent API will actually produce behind the scenes so it's a completely valid alternative and complement to the fluent API configuration approach.
-We will start exploring the configuration options that the fluent API presents. They can be easily interpolated to the configuration object schema later on. 
+Refer to the advanced section for more details on using configuration objects. 
 
-### Defining service resources (a.k.a. paths or resource paths)
+### Defining service resources (a.k.a. *paths* or *resource paths*)
 
 `resource(sPath, oConfiguration?)`
 
@@ -79,7 +90,10 @@ As per the REST terms, a *resource* is an abstraction or server-side resource th
 
 The sPath string parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
 The path can also be a URL template, i.e. parameterized.  
-For example consider the path template:  `{id}/assets/{assetType}/{name}`  
+For example consider the path template:  
+
+`{id}/assets/{assetType}/{name}`  
+
 This will resolve request paths such as `/services/js/test.js/1/assets/longterm/building` to service path: `1/assets/longterm/building`.  
 
 If a request is matched to such path, the service mechanism will provide the resolved parameters as an object map to the function that handles the request. Using the sample path above the path parameters object will look like this:
@@ -90,22 +104,6 @@ If a request is matched to such path, the service mechanism will provide the res
   "name": "building"
 }
 </pre>
-
-#### Configuring resource with JS object
-Having defined a resource with path we have two options for configuring it. We can proceed using its fluent API or we can provision a configuration JS object as second argument to the `resource` method and have it done in one step. Considering the latter, we will be provisioning configuration for this resource only, so it should be an object with method definitions as root members.
-
-<pre>
-rs.service()
-  .resource("", {
-    "get":[{
-      "serve": function(ctx, request, response){
-         response.println("Hello there!");
-       }
-    }]
-  }).execute();
-</pre>
-
-Refer to the next sections for comparison how to achieve the same, using fluent API and/or configuration objects on the lower levels.
 
 #### See also
 Resource class API (link pending)
@@ -118,30 +116,20 @@ Resource class API (link pending)
 `resource["delete"]()` and `resource.remove()`    
 `resource.method()`
 
-By default, only the HTTP request methods that you have configured for a resource are allowed. The fluent API of `Resource` instances, obtained with the `resource(sPath)` method that we discussed above, expose the most popular REST API methods (`get`,`post`,`put` and `delete`). They are simply aliases for the generic method `method`.
+By default, only the HTTP request methods that you have configured for a resource are allowed. The fluent API of `Resource` instances, obtained with the `resource(sPath)` method that we discussed above, exposes the most popular REST API methods (`get`,`post`,`put` and `delete`). They are simply aliases for the generic method `method`.
 Whichever we consider, we have three options here.  
 
 First, we can invoke the method with no arguments, that we can further configure with fluent API:  
 
 `rs.resource('').get().serve(function(){})`  
 
-Second, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup:  
+Second, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#Shortcuts) below):  
 
 `rs.resource('').get(function(){})`  
 
-Third, we can use configuration object for this method and optionally continue configuring it.
+Third, we can use configuration object for this method and optionally continue configuring it, which is discussed in the Advanced section.
 
-<pre>
-rs.service()
-  .resource("")
-    .get([{
-        "serve": function(ctx, request, response){
-          response.println("Hello there!");
-        }
-     }]).execute();
-</pre>
-
-Either way we receive a ResourceMethod instance that we can further configure.
+Either way we receive a `ResourceMethod` instance that we can further configure.
 
 #### Shortcuts
 
@@ -416,6 +404,22 @@ rs
       .post(function(){})
   .execute()
 </pre>
+
+### Configuring resource with JS object
+Having defined a resource with path we have two options for configuring it. We can proceed using its fluent API or we can provision a configuration JS object as second argument to the `resource` method and have it done in one step. Considering the latter, we will be provisioning configuration for this resource only, so it should be an object with method definitions as root members.
+
+<pre>
+rs.service()
+  .resource("", {
+    "get":[{
+      "serve": function(ctx, request, response){
+         response.println("Hello there!");
+       }
+    }]
+  }).execute();
+</pre>
+
+Refer to the next sections for comparison how to achieve the same, using fluent API and/or configuration objects on the lower levels.
 
 ## JS Configuration object schema
 In progress. Check back later.
