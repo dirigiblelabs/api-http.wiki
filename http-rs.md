@@ -301,7 +301,7 @@ rs.service().get()
 
 ### Defining readonly APIs
 
-`api.readonly()`  
+`mappings.readonly()`  
 
 An obvious way of defining readonly APIs is to use only `GET` resource methods definitions. In some cases though APIs can be created from external configuration that also contains other resource method handlers, or we can receive an API instance from another module factory, or we want to support two instances of the same API, one readonly and one with edit capabilities, with minimal code. In such cases, we already have non-GET resource methods that we have to get rid of somehow. Here the `readonly` method steps in and does exactly this - removes all but the GET resource handlers if any. 
 
@@ -318,6 +318,7 @@ rs.service()
 </pre>
 If you inspect the configuration after `.readonly()` is invoked (use `resource("").configuration()`) you will notice that the post verb definition is gone. Consecutively, POST requests to this resource will end up in Bad Request (400).
 Note that for this to work, this must be the last configuration action for a resource. Otherwise, you are resetting the resource configuration to readonly, only to define write methods again.
+The `readonly` method is available both for `ResourceMapping` and `Resource` objects returned by either invocations of service `mappings()` method or retained references from configuration API invocations.
 
 ### Disabling a ResourceMethod Handler
 
