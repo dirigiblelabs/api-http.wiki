@@ -123,7 +123,7 @@ First, we can invoke the method with no arguments, that we can further configure
 
 `rs.resource('').get().serve(function(){})`  
 
-Second, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#Shortcuts) below):  
+Second, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#shortcuts) below):  
 
 `rs.resource('').get(function(){})`  
 
