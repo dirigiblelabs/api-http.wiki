@@ -47,15 +47,15 @@ Now, this is a fairly simplistic example aiming to give you a hint of how you ca
 
 Creating new service instances is a simple as invoking `rs.service()`. That returns a configurable and/or executable instance of the `HttpController` class. The controller API allows to 
 - start configuring rest service (method `resource`) 
-- trigger request/response processing by REST services (method `execute`) 
+- serve requests (method `execute`) 
  
-and a couple of more advanced activities, which will be reviewed in the Advanced section below.
+and a couple of more advanced activities, which will be reviewed in the [Advanced](#advanced) section below.
 
 ## Serving requests
 
 `execute()`
 
-The mechanism for serving requests is implemented in the `HttpController`'s `execute` method. It will try to match the request to the service API configuration and upon success it will trigger the callback functions execution flow that will ultimately process the request and response. Or it will send a Bad Request error to the client otherwise. The request and response objects are implicitly those that were used to request the script where the execute method invocation occurred. But they can be exchanged for others as shown in the Advanced section. 
+The mechanism for serving requests is implemented in the `HttpController`'s `execute` method. It will try to match the request to the service API configuration and upon success it will trigger the callback functions execution flow that will ultimately process the request and response. Or it will send a Bad Request error to the client otherwise. The request and response objects are implicitly those that were used to request the script where the execute method invocation occurred. But they can be exchanged for others as shown in the [Advanced](#advanced) section. 
 
 The `execute` method is defined in the service instance (class `HttpController`) obtained with `rs.service()` and can be triggered with e.g. `rs.service().execute()`. The fluent configuration API also provides numerous references to the method so you can invoke it on any stage. For example,
 
@@ -75,7 +75,7 @@ There are three options as far as configuration is concerned.
 
 > **Configuration objects**  
 A configuration object is a JS object with canonical structure that rs can interpret. We will discuss its schema later on in this guide. For now, let's just consider that it's the same thing that the fluent API will actually produce behind the scenes so it's a completely valid alternative and complement to the fluent API configuration approach.
-Refer to the advanced section for more details on using configuration objects. 
+Refer to the [Advanced](#advanced) section for more details on using configuration objects. 
 
 ### Defining service resources (a.k.a. *paths* or *resource paths*)
 
@@ -127,13 +127,13 @@ Second, we can supply the serve callback function directly as first argument to 
 
 `rs.resource('').get(function(){})`  
 
-Third, we can use configuration object for this method and optionally continue configuring it, which is discussed in the Advanced section.
+Third, we can use configuration object for this method and optionally continue configuring it, which is discussed in the [Advanced](#advanced) section.
 
 Either way we receive a `ResourceMethod` instance that we can further configure.
 
 #### Shortcuts
 
-You probably noticed the `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences.  But we could equally be entirely explicit and write it like this:  
+You probably noticed in an example above a newly introduced `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences.  But we could equally be entirely explicit and write it like this:  
 
 <pre>
 rs.service()
