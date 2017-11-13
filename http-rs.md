@@ -196,7 +196,7 @@ The rest are optional and/or have default implementations.
 Errors thrown from the `before` and `serve` callbacks are delegated to the `catch` callback. There is a default `catch` callback that sends formatted error back in the response and it can be overridden using the `catch` method to setup another error processing logic. The `finally` callback is invoked after the response has been flushed and closed (regardless if in error or success) and can be used to cleanup resources.  
 Example:  
 <pre>
-api.resource("")
+rs.service().resource("")
   .get()
     .before(function(ctx, request, response){
        request.setHeader('X-arestme-version', '1.0');
@@ -280,23 +280,24 @@ rs.service({
 
 In this way we essentially are exploiting the fluent API to configure a service but we will not start from scratch. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it.
 
-### Mappings vs Configurations
-The API supplies two methods `mappings()` and `configuration()` that provide configuration in two forms. 
-The mappings method supplies typed API objects such as Resource aggregating ResourceMethod instances. To get a reference to a service mappings, invoke mappings on the service instance: 
+### The sendError method in HttpController
+The `HttpController` class instances that we receive when `rs.service()` is invoked, features a `sendError` method. It implements the logic for formatting errors and returning them back to the client taking into account its type and content type preferences. 
+Should you require to change this behavior globally you can redefine the function. If you require different behavior for particular resources or resource method handlers, then using the `catch` callback is the better approach.  
+Sometimes it's useful to reuse the method and send error in your handler functions. The standard request processing mechanism in `HttpController` does not account for *logical* errors. It doesn't know for example that a parameter form a client input is out of valid range. For such cases you would normally implement validation either in `before` event handler or in serve. And if you need tighter control on what is sent back, e.g. the HTTP code you wouldn't simply throw an Error but invoke the sendError function with the right parameters yourself. For these purposes the last argument of each event handler function is conveniently the controller instance.
 
-`rs.service().mappings()`  
-
-With a reference to mappings you have their fluent API at disposal. This is useful when extending and enhancing the core rs functionality to build dedicated services. For example the HttpController constructor function is designed to accept mappings and if you extend or initialize it internally in another API you will likely need this form of configuration.
-
-An invocation of the configuration method on the other hand provides the underlying JS configuration object. It can be used to supply generic configurations that are used to initialize new types of services as the public fluent API is designed to accept this form of configuration.
-
-Both are represent configuration but while the mappings are sort of internal, *parsed* version, the configuration object is the version that the public api accepts and is also therefore kind of advanced public form of the internal configuration.
-
-It is also possible to convert between the two:  
-
-`rs.service(jsConfig).mappings()`
-`rs.service().resource().configuration()` 
-
+<pre>
+rs.service().get()
+  .before(function(ctx, request, response, methodHandler, controller){
+     //check if requested file exists
+     if(!file.exists()){
+       controller.sendError();
+     }
+  })
+  .serve(function(){
+    //return file content
+  })
+  
+</pre>
 
 ### Defining readonly APIs
 
@@ -306,56 +307,17 @@ An obvious way of defining readonly APIs is to use only the `GET` verbs definiti
 
 Example:  
 <pre>
-api
+rs.service()
   .resource("")
     .post()
       .serve(function(){});
     .get()
       .serve(function(){});
-api.readonly().service().execute();
+  .readonly()
+    .execute();
 </pre>
-If you inspect the configuration after `api.readonly()` is invoked (use `api.configuration()`) you will notice that the post verb definition is gone. Consecutively, POST requests to this resource will end up in Bad Request (400).
+If you inspect the configuration after `.readonly()` is invoked (use `resource("").configuration()`) you will notice that the post verb definition is gone. Consecutively, POST requests to this resource will end up in Bad Request (400).
 
-### Finding a Resource Verb Handler
-
-`rs.service().find(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
-
-Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource verb*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
-
-Example:
-<pre>
-api
-  .resource("")
-    .get()
-      .serve(function(){});
-</pre>
-
-With this API definition, invoking `api.find("","get")` will return a reference to the only get handler defined there and you can manage it. Note that you get a reference to the configuration and not an API.  
-
-Example:
-<pre>
-// add produces constraint and redefine the serve callback
-var handler = api.find("", "get");
-handler.produces = ["application/json"]
-handler.serve = function(){
-  console.info("I was redefined");
-}
-</pre>
-
-With consumes and produces constraints on a resource verb handler, getting a reference will require them specified too.
-
-Example:  
-<pre>
-api
-  .resource("")
-    .post()
-      .consumes(['application/json', 'text/json']) 
-      .produces(['application/json']) 
-      .serve(function(){});
-var handler = api.find("", "post", ['text/json', 'application/json'], ['application/json']);
-</pre>
-
-Note, that the order of the MIME type string values in the consumes/produces array parameters is not significant. They will be sorted before matching the sorted corresponding arrays in the definition.
 
 ### Disabling a Resource Verb Handler
 
@@ -389,6 +351,7 @@ handler.serve = function(){
 }
 </pre>
 
+
 ### Executing service with explicit request/response arguments
 
 The request and response parameters of the execute method are optional. If you don't supply them, the service will take the request/response objects that were used to request the script. Most of the time this is what you want. However, supplying your own request and response arguments can be very handy for testing as you can easily mock and inspect them.
@@ -410,6 +373,65 @@ rs
       .post(function(){})
   .execute()
 </pre>
+
+### Mappings vs Configurations
+The API supplies two methods `mappings()` and `configuration()` that provide configuration in two forms. 
+The mappings method supplies typed API objects such as `Resource` aggregating `ResourceMethod` instances. To get a reference to a service mappings, invoke mappings on the service instance: 
+
+`rs.service().mappings()`  
+
+With a reference to mappings you have their fluent API at disposal. This is useful when extending and enhancing the core rs functionality to build dedicated services. For example the HttpController constructor function is designed to accept mappings and if you extend or initialize it internally in another API you will likely need this form of configuration.
+
+An invocation of the configuration method on the other hand provides the underlying JS configuration object. It can be used to supply generic configurations that are used to initialize new types of services as the public fluent API is designed to accept this form of configuration.
+
+Both are represent configuration but while the mappings are sort of internal, *parsed* version, the configuration object is the version that the public api accepts and is also therefore kind of advanced public form of the internal configuration.
+
+It is also possible to convert between the two:  
+
+`rs.service(jsConfig).mappings()`
+`rs.service().resource().configuration()` 
+
+### Finding a ResourceMethod
+
+`rs.service().find(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
+
+Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource verb*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
+
+Example:
+<pre>
+rs.service()
+  .resource("")
+    .get()
+      .serve(function(){});
+</pre>
+
+With this API definition, invoking `rs.service().mappings().find("","get")` will return a reference to the only get handler defined there and you can manage it. Note that you get a reference to the configuration and not an API.  
+
+Example:
+<pre>
+// add produces constraint and redefine the serve callback
+var handler = svc.mappings().find("", "get");
+handler.produces = ["application/json"]
+handler.serve = function(){
+  console.info("I was redefined");
+}
+</pre>
+
+With consumes and produces constraints on a resource verb handler, getting a reference will require them specified too.
+
+Example:  
+<pre>
+var svc = rs.service();
+svc.mapings()
+  .resource("")
+    .post()
+      .consumes(['application/json', 'text/json']) 
+      .produces(['application/json']) 
+      .serve(function(){});
+var handler = svc.mapings().find("", "post", ['text/json', 'application/json'], ['application/json']);
+</pre>
+
+Note, that the order of the MIME type string values in the consumes/produces array parameters is not significant. They will be sorted before matching the sorted corresponding arrays in the definition.
 
 ### Configuring resource with JS object
 Having defined a resource with path we have two options for configuring it. We can proceed using its fluent API or we can provision a configuration JS object as second argument to the `resource` method and have it done in one step. Considering the latter, we will be provisioning configuration for this resource only, so it should be an object with method definitions as root members.
