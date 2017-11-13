@@ -303,7 +303,7 @@ rs.service().get()
 
 `api.readonly()`  
 
-An obvious way of defining readonly APIs is to use only the `GET` verbs definitions. In some cases though APIs can be created from external configuration that also contains other verb handlers, or we can receive an API instance form another module factory or we want to support two instances of the same API with minimal code. In these cases, we already non-GET verbs that we have to get rid of somehow. Here the `readonly` method steps in and does exactly this - removes all but the GET resource handlers if any.  
+An obvious way of defining readonly APIs is to use only `GET` resource methods definitions. In some cases though APIs can be created from external configuration that also contains other resource method handlers, or we can receive an API instance from another module factory, or we want to support two instances of the same API, one readonly and one with edit capabilities, with minimal code. In such cases, we already have non-GET resource methods that we have to get rid of somehow. Here the `readonly` method steps in and does exactly this - removes all but the GET resource handlers if any. 
 
 Example:  
 <pre>
@@ -317,9 +317,9 @@ rs.service()
     .execute();
 </pre>
 If you inspect the configuration after `.readonly()` is invoked (use `resource("").configuration()`) you will notice that the post verb definition is gone. Consecutively, POST requests to this resource will end up in Bad Request (400).
+Note that for this to work, this must be the last configuration action for a resource. Otherwise, you are resetting the resource configuration to readonly, only to define write methods again.
 
-
-### Disabling a Resource Verb Handler
+### Disabling a ResourceMethod Handler
 
 `api.disable(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
 
@@ -327,7 +327,7 @@ Similar to the use cases explored for the `readonly` method above yo might not b
 
 Example:
 <pre>
-rs.api({
+var mappings = rs.service({
   "": {
     "post": [{
       serve: function(){}
@@ -336,15 +336,18 @@ rs.api({
       serve: function(){}
     }]
   }
-}).disable("", "post");
+}).mappings();
+mappings.disable("", "post");
 </pre>
 
-With this API definition, invoking `api.find("","get")` will return a reference to the only get handler defined there and you can manage it. Note that you get a reference to the configuration and not an API.  
+With this API definition, invoking `mappings.find("","get")` will return a reference to the only get handler defined there and you can manage it. Note that you get a reference to the configuration and not an API.
 
 Example:
 <pre>
 // add produces constraint and redefine the serve callback
-var handler = api.find("", "get");
+var mappings = rs.service().get(function(){}).mappings();
+//later in code
+var handler = mappings.find("", "get");
 handler.produces = ["application/json"]
 handler.serve = function(){
   console.info("I was redefined");
@@ -380,7 +383,7 @@ The mappings method supplies typed API objects such as `Resource` aggregating `R
 
 `rs.service().mappings()`  
 
-With a reference to mappings you have their fluent API at disposal. This is useful when extending and enhancing the core rs functionality to build dedicated services. For example the HttpController constructor function is designed to accept mappings and if you extend or initialize it internally in another API you will likely need this form of configuration.
+With a reference to mappings you have their fluent API at disposal. This is useful when extending and enhancing the core rs functionality to build dedicated services. For example the `HttpController` constructor function is designed to accept mappings and if you extend or initialize it internally in another API you will likely need this form of configuration.
 
 An invocation of the configuration method on the other hand provides the underlying JS configuration object. It can be used to supply generic configurations that are used to initialize new types of services as the public fluent API is designed to accept this form of configuration.
 
@@ -393,19 +396,22 @@ It is also possible to convert between the two:
 
 ### Finding a ResourceMethod
 
-`rs.service().find(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
+`rs.service().find(sPath, sMethod, arrConsumesTypes, arrProducesTypes)`
 
-Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource verb*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
+Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource method*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
 
 Example:
 <pre>
 rs.service()
   .resource("")
-    .get()
-      .serve(function(){});
+    .get(function(){});
 </pre>
 
-With this API definition, invoking `rs.service().mappings().find("","get")` will return a reference to the only get handler defined there and you can manage it. Note that you get a reference to the configuration and not an API.  
+With this API definition, invoking  
+
+`rs.service().mappings().find("","get")`  
+
+will return a reference to the only `get` handler defined there and you can manage it. Note that you get a reference to the configuration and not an API.  
 
 Example:
 <pre>
@@ -417,7 +423,7 @@ handler.serve = function(){
 }
 </pre>
 
-With consumes and produces constraints on a resource verb handler, getting a reference will require them specified too.
+With consumes and produces constraints on a resource method handler, getting a reference will require them specified too.
 
 Example:  
 <pre>
@@ -434,6 +440,7 @@ var handler = svc.mapings().find("", "post", ['text/json', 'application/json'], 
 Note, that the order of the MIME type string values in the consumes/produces array parameters is not significant. They will be sorted before matching the sorted corresponding arrays in the definition.
 
 ### Configuring resource with JS object
+
 Having defined a resource with path we have two options for configuring it. We can proceed using its fluent API or we can provision a configuration JS object as second argument to the `resource` method and have it done in one step. Considering the latter, we will be provisioning configuration for this resource only, so it should be an object with method definitions as root members.
 
 <pre>
@@ -479,53 +486,61 @@ Schema:
 In progress. Check back later.
 
 ## http-rs (module exported)
-### api(oConfiguration?)
-- param oConfiguration (optional)
-- returns: RestAPI
-Produces new API definition instance, optionally initialized with the oConfiguration parameter.
-### service()
+### service(oConfiguration?)
 - returns HttpController
+
+## HttpController
+### execute(request?, response?)
+### mappings()
+ - returns ResourceMappings
+### sendError()
+### closeResponse()
 
 ## ResourceMappings
 ### resource(sPath)
 - param sPath
 - returns Resource
 ### configuration()
-### find(sPath, sverb, arrConsumes, arrProduces)
-### disable(sPath, sverb, arrConsumes, arrProduces)
+### find(sPath, sMethod, arrConsumes, arrProduces)
+### disable(sPath, sMethod, arrConsumes, arrProduces)
 ### readonly()
 
 # Resource
 ### configuration()
 - returns Object
 ### resource.get()
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### resource.post()
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### resource.put()
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### resource.delete()
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### resource.remove()
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### resource.method(sMethodName, oConfiguration?)
-- returns ResourceVerbHandler
-### resource.verb(sMethodName', oConfiguration?)
-- returns ResourceVerbHandler
+- returns ResourceMethod
+### resource.method(sMethodName, oConfiguration?)
+- returns ResourceMethod
+### resource.path()
+- returns string
+### resource.find(sMethodName, arrConsumesMimeString, arrProducesMimeString)
+- returns Object
+### resource.disable(sMethodName, arrConsumesMimeString, arrProducesMimeString)
+- returns ResourceMethod
+### resource.readonly()
+- returns Resource
 
 ## ResourceMethod
 ### consumes(arrMimeTypeStrings)
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### produces(arrMimeTypeStrings)
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### before(fCallback)
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### serve(fCallback)
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### catch(fCallback)
-- returns ResourceVerbHandler
+- returns ResourceMethod
 ### finally(fCallback)
-- returns ResourceVerbHandler
-
-## HttpController
-### execute(request?, response?)
+- returns ResourceMethod
