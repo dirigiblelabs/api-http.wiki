@@ -49,13 +49,11 @@ Creating new service instances is a simple as invoking `rs.service()`. That retu
 
 `execute(request?, response?)`
 
-To request a REST service to process request and response objects, you need to invoke its execute method. It is defined by the service instance (HttpController) obtained with `rs.service()` and can be executed with: `rs.service().execute()`. The fluent configuration API also provides references to the method so you can invoke it on any stage. 
+To request a REST service to process request and response objects, you need to invoke its execute method. It is defined by the service instance (`HttpController`) obtained with `rs.service()` and can be executed with: `rs.service().execute()`. The fluent configuration API also provides references to the method so you can invoke it on any stage, e.g.: `rs.service().resource("").get().execute()` 
 
 With a valid request and response, this an execute invocation will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.  
 
 What you need to consider is that this is the final method invocation. Even if you retain a reference to a configuration object and change it after that it will be irrelevant since the response will be flushed and closed by then.  
-
-> Note that the request and response parameters of the execute method are optional. If you don't supply them, the service will take the request/response objects that were used to request the script. Most of the time this is what you want. However, supplying your own request and response arguments can be very handy for testing as you can easily mock and inspect them.
 
 ## Configuration
 
@@ -395,7 +393,31 @@ handler.serve = function(){
 }
 </pre>
 
-# JS Configuration object schema
+## Advanced
+
+### Executing service with explicit request/response arguments
+
+The request and response parameters of the execute method are optional. If you don't supply them, the service will take the request/response objects that were used to request the script. Most of the time this is what you want. However, supplying your own request and response arguments can be very handy for testing as you can easily mock and inspect them.
+
+### Fluency for execute method
+The `execute` method is defined by the service instance (`HttpController`) obtained with `rs.service()` and can be executed with: `rs.service().execute()`. The fluent configuration API also provides references to the method, so you can actually invoke it on any stage. Examples:  
+
+`rs.service().resource("").get(function(){}).execute()`
+`rs.service().resource("").get().serve(function(){}).execute()`
+`rs.service().resource("").get().produces(["text/json"]).serve(function(){}).execute()`
+<pre>
+rs
+  .service()
+    .resource("")
+      .produces(["application/json"])
+      .get(function(){})
+    .resource("")
+      .consumes(["*/json"])
+      .post(function(){})
+  .execute()
+</pre>
+
+## JS Configuration object schema
 In progress. Check back later.
 Schema:  
 <pre>
