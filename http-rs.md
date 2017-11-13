@@ -146,36 +146,54 @@ At request processing runtime, these constraints will be matched for compatibili
 `rs.resource("").post().consumes("[*/json]")`  
 `rs.resource("").post().consumes("[*/*]")`  
 
-### Defining request handling function
+### Request processing flow and events
+Before we continue, let us take a look at the request processing flow.  
 
-### Defining callback functions
+1. The request is matched against the resource method handling definitions in the configuration and if there is a compatible one it is elicited for execution. Otherwise, a Bad request error is returned back to the client.  
+2. The `before` callback function is invoked if any was configured.
+3. The `serve` callback function is invoked if any was configured.
+4. If an `Error` was thrown from the `serve` function, a `catch` callback function is invoked. The callback function is either configured or the default one.
+5. A `finally` (always executed) function is invoked if one was configured.
 
-`resource.get().before(fCb)`  
-`resource.get().serve(fCb)`    
-`resource.get().catch(fCb)`  
-`resource.get().finally(fCb)`  
+Or in pseudocode:
+<pre>
+try{
+  before(ctx, request, response, resourceMethod, controller);
+  serve(ctx, request, response, resourceMethod, controller);
+} catch(err){
+  catch(ctx, err, request, response, resourceMethod, controller);
+} finally {
+  finally();
+}
+</pre>
 
-A valid, executable verb handler requires at least the `serve` callback function to be execution:  
+As evident form the flow, it is only the serve event callback handler function that is required to be setup. But if you require fine grained reaction to the other events, you can configure handlers for each of those you are interested in.
+Currently, the API supports a single handler function per event so in multiple invocation of a setup method on the same resource method only the last will matter.
+
+### Defining event handling functions
+
+<pre>resource.get().before(function(ctx, request, response, resourceMethod, controller){
+  //Implements pre-processing logic
+})</pre>
+<pre>resource.get().serve(function(ctx, request, response, resourceMethod, controller){
+  //Implements request-processing logic
+})</pre>    
+<pre>resource.get().catch(function(ctx, error, request, response, resourceMethod, controller){
+  //Implements error-processing logic overriding the default
+})</pre>  
+<pre>resource.get().finally(function(){
+  //Implements post-processing logic regardless of error or success of the serve function
+})</pre>  
+
+A valid, executable resource method configuration requires at least the `serve` callback function to be setup:  
 <pre>
 resource.get().serve(function(ctx, request, response){
    response.println('OK');
 });
 </pre>
 The rest are optional and/or have default implementations.  
-The flow of execution of the callback is the following.  
-Provided that a handler is matched for execution, the control flow will invoke the callbacks using the following schema (pseudocode): 
-<pre>
-try{
-  before(ctx, request, response);
-  serve(ctx, request, response);
-} catch(err){
-  catch(ctx, err, request, response);
-} finally {
-  finally();
-}
-</pre>
 
-Errors throw from the `before` and `serve` callbacks are delegated to the `catch` callback. There is a default `catch` callback that sends formatted error back in the response and it can be overridden using the `catch` method. The finally callback is invoked after the response has been flushed and closed (regardless if in error or success) and can be used to cleanup resources.  
+Errors thrown from the `before` and `serve` callbacks are delegated to the `catch` callback. There is a default `catch` callback that sends formatted error back in the response and it can be overridden using the `catch` method to setup another error processing logic. The `finally` callback is invoked after the response has been flushed and closed (regardless if in error or success) and can be used to cleanup resources.  
 Example:  
 <pre>
 api.resource("")
@@ -194,7 +212,9 @@ api.resource("")
     })
 </pre>
 
-Experiment with throwing Errors in before and serve too with or without a catch callback defined.
+
+
+## Advanced
 
 ### Using configuration objects
 
@@ -368,8 +388,6 @@ handler.serve = function(){
   console.info("I was redefined");
 }
 </pre>
-
-## Advanced
 
 ### Executing service with explicit request/response arguments
 
