@@ -47,7 +47,13 @@ Creating new service instances is a simple as invoking `rs.service()`. That retu
 
 ## Configuration
 
-First, let us emphasize that there are three options as far as configuration is concerned. You can start from scratch and build the configuration using the rs fluent API, or you can use configuration objects that are essentially the same thing that the fluent API produces. And finally, the third option is to start with configuration object and then enhance or override the configuration using the fluent API. 
+There are three options as far as configuration is concerned. 
+- You can start from scratch and build the configuration using the rs fluent API, or
+- you can use configuration objects that are essentially the same thing that the fluent API produces. And finally, 
+- the third option is to start with configuration object and then enhance or override the configuration using the fluent API. 
+
+> **Configuration objects**  
+A configuration object is a JS object with canonical structure that rs can interpret. We will discuss its schema later on in this guide. For now, let's just consider that it's the same thing that the fluent API will actually produce behind the scenes so it's a completely valid alternative and complement to the fluent API configuration approach.
 We will start exploring the configuration options that the fluent API presents. They can be easily interpolated to the configuration object schema later on. 
 
 ### Defining service resources (a.k.a. paths or resource paths)
@@ -56,12 +62,36 @@ We will start exploring the configuration options that the fluent API presents. 
 
 Resources are the top-level configuration objects that represent a server resource, for which we will be defining a protocol. Each resource is identified by a URL on the server. You can have multiple resources per service configuration, provided that their URLs do not overlap.
 
-Note: As per the REST terms, a resource is an abstraction. It can be a file, a dynamically generated content or a procedure. It's virtually anything hosted on a server that has address and can be accessed with a standard HTTP method. It is often referred to as 'path' or 'resource path' due to its singular most notable identifying characteristic.
+> **Resource vs Path vs Resource Path**  
+As per the REST terms, a *resource* is an abstraction or server-side resource that can be a file, a dynamically generated content or a procedure (although the last is considered heresy by purists). It's virtually anything hosted on a server that has address and can be accessed with a standard HTTP method. It is often referred to as '*path*' or '*resource path*' due to its singular most notable identifying characteristic. But to be precise, path is only a property of the resource.   As far as configuration is concerned, the resource defines the configuration scope for which we define method handlers and constraints and is identifiable by its path property.
 
 The sPath parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
-The path can also be a URL template, i.e. parameterized. For example:  
-`{id}/assets/{assetType}/{name}`  
-If a request is matched to such path, the service mechanism will provide the resolved parameters as an object map to the function that handles the request.
+The path can also be a URL template, i.e. parameterized. For example:  `{id}/assets/{assetType}/{name}`  
+This will resolve request paths such as `/services/js/test.js/1/assets/longterm/building` to service path: `1/assets/longterm/building`.  
+
+If a request is matched to such path, the service mechanism will provide the resolved parameters as an object map to the function that handles the request. Using the sample path above the path parameters object will look like this:
+<pre>
+{
+  "id": 1,
+  "assetType": "longterm",
+  "name": "building"
+}
+</pre>
+
+#### Configuring resource with JS object
+Having defined a resource with path we have two options for configuring it. We can proceed using its fluent API or we can provision a configuration JS object as second argument to the `resource` method and have it done in one step. Considering the latter, we will be provisioning configuration for this resource only, so it should be an object with method definitions as root members.
+
+<pre>
+rs.service()
+  .resource("", {
+    "get":[{
+      "serve": function(ctx, request, response){
+         response.println("Hello there!");
+       }
+    }]
+  }).execute();
+</pre>
+
 
 ### Defining HTTP methods allowed for a resource
 
