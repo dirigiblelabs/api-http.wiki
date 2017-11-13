@@ -133,15 +133,7 @@ rs.service()
 
 Either way we receive a ResourceMethod instance that we can further configure.
 
-### Defining accepted content types
-
-### Defining consumed content types
-
-### Defining request handling function
-
-### Defining callback functions
-
-### Shortcuts
+#### Shortcuts
 
 You probably noticed the `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences.  But we could equally be entirely explicit and write it like this:  
 
@@ -157,6 +149,66 @@ rs.service()
 
 So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method, such as the content media types that it consumes or produces, so out first variant was applicable only if there's not much more to setup. We will take a closer look at the different configuration options later on.
 
+### Defining content types that an API produces
+
+`resource.get().produces(arrMimeTypes)`
+
+Optionally, but also quite likely, we will add some constraints on the data type consumed and produced by our resource verb handler: `resource.get().consumes(["*/json"]).produces(["application/json"])`  
+At execution time, these will be matched for compatibility against the HTTP request to the resource before delegating to the handler processing function. You can use wildcards (*) in the MIME types arguments both for type and sub-type and it will be considered as *anything* during the execution.
+
+### Defining content types that an API consumes
+
+`resource.get().consumes(arrMimeTypes)`
+
+### Defining request handling function
+
+### Defining callback functions
+
+`resource.get().before(fCb)`  
+`resource.get().serve(fCb)`    
+`resource.get().catch(fCb)`  
+`resource.get().finally(fCb)`  
+
+A valid, executable verb handler requires at least the `serve` callback function to be execution:  
+<pre>
+resource.get().serve(function(ctx, request, response){
+   response.println('OK');
+});
+</pre>
+The rest are optional and/or have default implementations.  
+The flow of execution of the callback is the following.  
+Provided that a handler is matched for execution, the control flow will invoke the callbacks using the following schema (pseudocode): 
+<pre>
+try{
+  before(ctx, request, response);
+  serve(ctx, request, response);
+} catch(err){
+  catch(ctx, err, request, response);
+} finally {
+  finally();
+}
+</pre>
+
+Errors throw from the `before` and `serve` callbacks are delegated to the `catch` callback. There is a default `catch` callback that sends formatted error back in the response and it can be overridden using the `catch` method. The finally callback is invoked after the response has been flushed and closed (regardless if in error or success) and can be used to cleanup resources.  
+Example:  
+<pre>
+api.resource("")
+  .get()
+    .before(function(ctx, request, response){
+       request.setHeader('X-arestme-version', '1.0');
+    })
+    .serve(function(ctx, request, response){
+       response.println('Serving GET request');
+    })
+    .catch(function(ctx, err, request, response){
+       console.error(err.message);
+    })
+    .finally(function(){
+       console.info('GET request processing finished');
+    })
+</pre>
+
+Experiment with throwing Errors in before and serve too with or without a catch callback defined.
 
 ### Using configuration objects
 
@@ -222,100 +274,23 @@ rs.service({
 
 In this way we essentially are exploiting the fluent API to configure a service but we will not start from scratch. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it.
 
-## TO be reconstructed
-`rs.api(oConfiguration?)` 
+### Mappings vs Configurations
+The API supplies two methods `mappings()` and `configuration()` that provide configuration in two forms. 
+The mappings method supplies typed API objects such as Resource aggregating ResourceMethod instances. To get a reference to a service mappings, invoke mappings on the service instance: 
 
-We start defining a new API with: `var helloApi = rs.api()`. This returns a new instance that we can use to model our API.  
-Alternatively, we could initialize the API with a configuration JavaScript object so we don't start from scratch. The example below is equivalent to the definition created with the API above.
+`rs.service().mappings()`  
 
-Example:  
-<pre>
-rs.api({
-  "": {
-    "get": [{
-      "serve": function(ctx, request, response){
-        response.println("Hello there!");
-      }
-    }]
-  }
-})
-</pre>
-The model of the configuration object will be discussed below.
+With a reference to mappings you have their fluent API at disposal. This is useful when extending and enhancing the core rs functionality to build dedicated services. For example the HttpController constructor function is designed to accept mappings and if you extend or initialize it internally in another API you will likely need this form of configuration.
 
-** Not adapted to the new API yet. May contain obsolete sections **
-### API Resource Definition
+An invocation of the configuration method on the other hand provides the underlying JS configuration object. It can be used to supply generic configurations that are used to initialize new types of services as the public fluent API is designed to accept this form of configuration.
 
-`api.resource(sPath)`  
+Both are represent configuration but while the mappings are sort of internal, *parsed* version, the configuration object is the version that the public api accepts and is also therefore kind of advanced public form of the internal configuration.
 
-Next, we would like to define the resource that our API will expose" `helloApi.resource("");`.  
-This creates a new resource definition instance with the given path, or returns an existing one, if any. The first parameter of the `resource` method is a string that defines the path of this resource. It can be changed using the `path(sPath)` method of the resource instance. 
-You can explore a resource configuration by invoking the `configuration()` method on it.
+It is also possible to convert between the two:  
 
-### Resource Verb (Method) Handler Definition
+`rs.service(jsConfig).mappings()`
+`rs.service().resource().configuration()` 
 
-`resource.get()`  
-`resource.post()`  
-`resource.put()`  
-`resource["delete"]()` and `resource.remove()`    
-`resource.method('methodName', oConfiguration?)` and `resource.verb('methodName', oConfiguration?)`    
-
-Now, we need to define an HTTP Verb for a resource: `resource.get()`. This returns a new verb handler definition instance.
-
-### Resource Verb (Method) Handler Constraints Definition 
-
-`resource.get().consumes(arrMimeTypes)`
-`resource.get().produces(arrMimeTypes)`
-
-Optionally, but also quite likely, we will add some constraints on the data type consumed and produced by our resource verb handler: `resource.get().consumes(["*/json"]).produces(["application/json"])`  
-At execution time, these will be matched for compatibility against the HTTP request to the resource before delegating to the handler processing function. You can use wildcards (*) in the MIME types arguments both for type and sub-type and it will be considered as *anything* during the execution.
-
-### Resource Verb (Method) Handler Execution Functions Definition 
-
-`resource.get().before(fCb)`  
-`resource.get().serve(fCb)`    
-`resource.get().catch(fCb)`  
-`resource.get().finally(fCb)`  
-
-A valid, executable verb handler requires at least the `serve` callback function to be execution:  
-<pre>
-resource.get().serve(function(ctx, request, response){
-   response.println('OK');
-});
-</pre>
-The rest are optional and/or have default implementations.  
-The flow of execution of the callback is the following.  
-Provided that a handler is matched for execution, the control flow will invoke the callbacks using the following schema (pseudocode): 
-<pre>
-try{
-  before(ctx, request, response);
-  serve(ctx, request, response);
-} catch(err){
-  catch(ctx, err, request, response);
-} finally {
-  finally();
-}
-</pre>
-
-Errors throw from the `before` and `serve` callbacks are delegated to the `catch` callback. There is a default `catch` callback that sends formatted error back in the response and it can be overridden using the `catch` method. The finally callback is invoked after the response has been flushed and closed (regardless if in error or success) and can be used to cleanup resources.  
-Example:  
-<pre>
-api.resource("")
-  .get()
-    .before(function(ctx, request, response){
-       request.setHeader('X-arestme-version', '1.0');
-    })
-    .serve(function(ctx, request, response){
-       response.println('Serving GET request');
-    })
-    .catch(function(ctx, err, request, response){
-       console.error(err.message);
-    })
-    .finally(function(){
-       console.info('GET request processing finished');
-    })
-</pre>
-
-Experiment with throwing Errors in before and serve too with or without a catch callback defined.
 
 ### Defining readonly APIs
 
@@ -337,7 +312,7 @@ If you inspect the configuration after `api.readonly()` is invoked (use `api.con
 
 ### Finding a Resource Verb Handler
 
-`api.find(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
+`rs.service().find(sPath, sVerb, arrConsumesTypes, arrProducesTypes)`
 
 Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource verb*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
 
@@ -408,18 +383,13 @@ handler.serve = function(){
 }
 </pre>
 
-## Construct executable REST service
-
-`api.service()`
-
-An API definition can be used to construct service instances. Each invocation of `api.service()` creates a new service instance, which is capable of matching HTTP requests to the API definition and invoke the callback handlers in the execution flow described above.
-
-
 ## Execute REST service
 
 `service.execute(request?, response?)`
 
-An REST API service instance obtained with `api.service()` can be executed with: `api.service().execute()`. With a valid request and response, this will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.
+An REST API service instance (HttpController) obtained with `rs.service()` can be executed with: `rs.service().execute()`. With a valid request and response, this will invoke the request-to-API matching algorithm and upon success will trigger the execution flow or will send a Bad Request error to the client otherwise.
+
+> Note that the request and response parameters of the execute method are optional. If you don't supply them, the service will take the request/response objects that were used to request the script. Most of the time this is what you want. However, supplying your own request and response arguments can be very handy for testing as you can easily mock and inspect them.
 
 # API definition model
 In progress. Check back later.
