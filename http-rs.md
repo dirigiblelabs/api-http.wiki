@@ -1,6 +1,8 @@
-The http-rs module is designed to create and run a broad range of HTTP REST Services.
+# Dirigible http-rs Module Guide
 
-#### An very simple example (hello-api.js):
+The http-rs module is designed to design and run a broad range of HTTP REST Services.
+
+#### A very simple example (hello-api.js):
 <pre>
 var rs = require('http/rs');
 
@@ -15,7 +17,7 @@ rs.service()
 
 Sending `GET /services/js/v3/test/hello-api.js` to the server, hosting the piece of code above in `test/hello-api.js` will return response body `"Hello there!"`.  
 
-# Overview
+## Overview
 
 Consider the simple sample above. Let's have a closer look at the methods chained in this fluent API.  
 
@@ -39,9 +41,59 @@ Finally, we run the service:
 
 Now, this is a fairly simplistic example aiming to give you a hint of how you can bring up a REST API to life with http-rs and there is a whole lot more that we shall explore in the next sections.
 
-## Define REST APIs
+## Creating new REST services
 
-First, let us emphasize that on almost every stage of design and run of a REST API you can choose between two options. You can either configure your service using the http-rs fluent API for mappings design, or you can supply a configuration object and have it done in one step. For example, the simple sample that we started with, is completely identical with this one, which uses a configuration object and provides it to the `service` function:  
+Creating new service instances is a simple as invoking `rs.service()`. That returns a configurable and/or executable instance of the `HttpController` class.
+
+## Configuration
+
+First, let us emphasize that there are three options as far as configuration is concerned. You can start from scratch and build the configuration using the rs fluent API, or you can use configuration objects that are essentially the same thing that the fluent API produces. And finally, the third option is to start with configuration object and then enhance or override the configuration using the fluent API. 
+We will start exploring the configuration options that the fluent API presents. They can be easily interpolated to the configuration object schema later on. 
+
+### Defining service resources (a.k.a. paths or resource paths)
+
+`resource(sPath, oConfiguration?)`
+
+Resources are the top-level configuration objects that represent a server resource, for which we will be defining a protocol. Each resource is identified by a URL on the server. You can have multiple resources per service configuration, provided that their URLs do not overlap.
+
+Note: As per the REST terms, a resource is an abstraction. It can be a file, a dynamically generated content or a procedure. It's virtually anything hosted on a server that has address and can be accessed with a standard HTTP method. It is often referred to as 'path' or 'resource path' due to its singular most notable identifying characteristic.
+
+The sPath parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
+The path can also be a URL template, i.e. parameterized. For example:  
+`{id}/assets/{assetType}/{name}`  
+If a request is matched to such path, the service mechanism will provide the resolved parameters as an object map to the function that handles the request.
+
+### Defining HTTP methods allowed for a resource
+
+### Defining accepted content types
+
+### Defining consumed content types
+
+### Defining request handling function
+
+### Defining callback functions
+
+### Shortcuts
+
+You probably noticed the `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences.  But we could equally be entirely explicit and write it like this:  
+
+<pre>
+rs.service()
+  .resource("")
+    .get()
+      .serve(function(ctx, request, response){
+         response.println("Hello there!");
+       })
+  .execute();
+</pre>
+
+So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method, such as the content media types that it consumes or produces, so out first variant was applicable only if there's not much more to setup. We will take a closer look at the different configuration options later on.
+
+
+### Using configuration objects
+
+Configuration objects are particularly useful when you are enhancing or overriding an existing protocol so you don't start configuring from scratch but rather amend or change pieces of the configuration. It is also useful when you are dealing with dynamically generated HTTP-based protocol configurations. 
+For example, consider the simple sample that we started with. It is completely identical with this one, which uses a configuration object and provides it to the `service` function:  
 
 <pre>
 rs.service({
@@ -80,21 +132,7 @@ rs.service()
      }]).execute();
 </pre>
 
-You probably noticed the `serve` member in the configuration object and that it's the same function that we passed as argument to the `get` method. Every configuration member has a fluent API method counterpart and where it's convenient there are 'shortcuts' in the fluency. For example, there actually is a `serve` method available in the fluent API and the fact that we passed the function directly to the `get` method is just making use of one of those shortcut conveniences. But we could equally be entirely explicit and write it like this:  
-
-<pre>
-rs.service()
-  .resource("")
-    .get()
-      .serve(function(ctx, request, response){
-         response.println("Hello there!");
-       })
-  .execute();
-</pre>
-
-So why bother introducing a dedicated `serve` method? Well, there are actually a number of other configurations that you might want to setup for your get method, such as the content media types that it consumes or produces, so out first variant was applicable only if there's not much more to setup.
-
-Note that there is also this third configuration option that combines the fluent API and a configuration option. Using it essentially you will be exploiting the fluent API to configure your service but you will not start from scratch as you will supply a configuration option. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it. For example:
+In fact, here is a sample how to define a whole API providing configuration directly to the service method and then enhance it. 
 
 <pre>
 rs.service({
@@ -114,10 +152,9 @@ rs.service({
 .execute();
 </pre>
 
-This is useful, when you have some basis protocol and you want to enhance or override it. 
+In this way we essentially are exploiting the fluent API to configure a service but we will not start from scratch. Many of the API methods accept as a second argument configuration object and this doesn't prevent you to continue the API design with fluent API to enhance or override it.
 
-### New API Definition
-
+## TO be reconstructed
 `rs.api(oConfiguration?)` 
 
 We start defining a new API with: `var helloApi = rs.api()`. This returns a new instance that we can use to model our API.  
