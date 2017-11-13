@@ -67,8 +67,9 @@ As per the REST terms, a *resource* is an abstraction or server-side resource th
 
 #### Resource paths and path templates
 
-The sPath parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
-The path can also be a URL template, i.e. parameterized. For example:  `{id}/assets/{assetType}/{name}`  
+The sPath string parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
+The path can also be a URL template, i.e. parameterized.  
+For example consider the path template:  `{id}/assets/{assetType}/{name}`  
 This will resolve request paths such as `/services/js/test.js/1/assets/longterm/building` to service path: `1/assets/longterm/building`.  
 
 If a request is matched to such path, the service mechanism will provide the resolved parameters as an object map to the function that handles the request. Using the sample path above the path parameters object will look like this:
@@ -94,6 +95,10 @@ rs.service()
   }).execute();
 </pre>
 
+Refer to the next sections for comparison how to achieve the same, using fluent API and/or configuration objects on the lower levels.
+
+#### See also
+Resource class API (link pending)
 
 ### Defining HTTP methods allowed for a resource
 
