@@ -483,6 +483,103 @@ Schema:
 - produces value is an array of 0 or more strings, each a valid MIME type string formatted as types/subtype. Can be undefined.
 - before, serve, catch and finally values are functions. Except for the serve function, the rest can be undefined.
 
+## Building a CRUD rest service
+The code snippet below shows a sample design for a REST API for simple CRUD file operations. It has illustrative purposes.  
+The service design is to work with files in the HOME directory of the user that runs the dirigible instance currently.  
+Note how the `before` handler is used to validate user has permissions on resources and how it makes use of controller's sendError method.
+
+<pre>
+var LOGGER = require("log/v3/logging").getLogger('http.filesvc');
+var rs = require("http/v3/rs");
+var upload = require('http/v3/upload');
+var files = require('io/v3/files');
+var user = require('security/v3/user');
+var env = require('core/v3/env');
+
+var validateRequest = function(permissions, ctx, request, response, methodHandler, controller){
+	var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
+	if(!files.exists(filePath)){
+		LOGGER.info("Requested file "+filePath+" does not exist.");
+		controller.sendError(response.NOT_FOUND, undefined, response.HttpCodesReasons.getReason(String(response.NOT_FOUND)), ctx.pathParameters.fileName + " does not exist.");
+		return;
+	}
+	if(permissions){
+		var resourcePermissions = files.getPermissions(filePath);
+		if(resourcePermissions !== null && resourcePermissions.indexOf(permissions)>-1){
+			var loggedUser = user.getName();
+			LOGGER.error("User {} does not have sufficient permissions[{}] for {}", loggedUser, files.getPermissions(filePath), filePath);
+			controller.sendError(response.UNAUTHORIZED, undefined, response.HttpCodesReasons.getReason(String(response.UNAUTHORIZED)), "User " + loggedUser + " does not have sufficient permissions for " + ctx.pathParameters.fileName);
+			return;
+		}
+	}
+	LOGGER.error('validation successfull');
+};
+
+rs.service()
+	.resource("")
+		.post(function(ctx, request, response){
+				var fileItems = upload.parseRequest();
+				for (var i=0; i<fileItems.size(); i++) {
+					var filePath = env.get('HOME') + '/';
+					var content;
+					var fileItem = fileItems.get(i);
+					if (!fileItem.isFormField()) {
+						filePath += fileItem.getName();
+						content = String.fromCharCode.apply(null, fileItem.getBytes());
+					} else {
+						filePath += fileItem.getFieldName();
+						content = fileItem.getText();
+					}
+					LOGGER.debug("Creating file" + filePath);
+					files.writeText(filePath, content);
+				}
+				response.setStatus(response.CREATED);
+			})
+			.before(function(ctx, request, response, methodHandler, controller){
+				var loggedUser = user.getName();
+				if(files.getOwner(ctx.pathParameters.fileName) !== loggedUser)
+					controller.sendError(response.UNAUTHORIZED, undefined, response.HttpCodesReasons.getReason(String(response.UNAUTHORIZED)), loggedUser + " is not owner of " + ctx.pathParameters.fileName);
+			})
+			.consumes(["multipart/form-data"])
+	.resource("{fileName}")
+		.post(function(ctx, request, response){
+				var content = request.getText();
+				var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
+				LOGGER.debug("Creating file " + filePath);
+				files.writeText(filePath, content);
+				files.setPermissions(filePath, 'rw');
+				response.setStatus(response.CREATED);
+			})
+			.consumes(["application/json"])
+		.get(function(ctx, request, response){
+				var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
+				LOGGER.error("Reading file " + filePath);
+				var content = files.readText(filePath);
+				response.setStatus(response.OK);
+				response.print(content);
+			})
+			.before(validateRequest.bind(this, 'r'))
+			.produces(["application/json"])
+		.put(function(ctx, request, response){
+				var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
+				LOGGER.debug("Updating file " + filePath);
+				var content = request.getJSON();
+				files.deleteFile(filePath);
+				files.writeText(filePath, content);
+				response.setStatus(response.ACCEPTED);
+			})
+			.before(validateRequest.bind(this, 'rw'))
+	  		.consumes(["application/json"])
+		.remove(function(ctx, request, response){
+				var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
+				LOGGER.debug("Removing file " + filePath);
+				files.deleteFile(filePath);
+				response.setStatus(response.NO_CONTENT);
+			})
+			.before(validateRequest.bind(this, 'w'))
+	.execute();
+</pre>
+
 # API
 In progress. Check back later.
 
