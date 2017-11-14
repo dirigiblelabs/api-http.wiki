@@ -485,8 +485,10 @@ Schema:
 
 ## Building a CRUD rest service
 The code snippet below shows a sample design for a REST API for simple CRUD file operations. It has illustrative purposes.  
-The service design is to work with files in the HOME directory of the user that runs the dirigible instance currently.  
-Note how the `before` handler is used to validate user has permissions on resources and how it makes use of controller's sendError method.
+
+The service design is to work with files in the HOME directory of the user that runs the dirigible instance currently. Users can create, read, update and delete files by sending corresponding POST, GET, PUT and DELETE requests using the file name as path segment (e.g. `/services/js/file-serivce.js/test.json`) and they can also upload files if they don't specify file name but send multipart-form-data POST request directly to the service (e.g. `/services/js/file-serivce.js`).  
+
+Note how the `before` handler is used to validate user has permissions on resources and how it makes use of controller's `sendError` method.
 
 <pre>
 var LOGGER = require("log/v3/logging").getLogger('http.filesvc');
@@ -515,11 +517,15 @@ var validateRequest = function(permissions, ctx, request, response, methodHandle
 	LOGGER.error('validation successfull');
 };
 
+var postProcess = function(operationName){
+	LOGGER.info("{} operation finished", operationName);
+};
+
 rs.service()
 	.resource("")
 		.post(function(ctx, request, response){
 				var fileItems = upload.parseRequest();
-				for (var i=0; i<fileItems.size(); i++) {
+				for (var i=0; i < fileItems.size(); i++) {
 					var filePath = env.get('HOME') + '/';
 					var content;
 					var fileItem = fileItems.get(i);
@@ -540,6 +546,7 @@ rs.service()
 				if(files.getOwner(ctx.pathParameters.fileName) !== loggedUser)
 					controller.sendError(response.UNAUTHORIZED, undefined, response.HttpCodesReasons.getReason(String(response.UNAUTHORIZED)), loggedUser + " is not owner of " + ctx.pathParameters.fileName);
 			})
+			.finally(postProcess.bind(this, "Upload"))
 			.consumes(["multipart/form-data"])
 	.resource("{fileName}")
 		.post(function(ctx, request, response){
@@ -550,6 +557,7 @@ rs.service()
 				files.setPermissions(filePath, 'rw');
 				response.setStatus(response.CREATED);
 			})
+			.finally(postProcess.bind(this, "Create"))
 			.consumes(["application/json"])
 		.get(function(ctx, request, response){
 				var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
@@ -559,6 +567,7 @@ rs.service()
 				response.print(content);
 			})
 			.before(validateRequest.bind(this, 'r'))
+			.finally(postProcess.bind(this, "Read"))
 			.produces(["application/json"])
 		.put(function(ctx, request, response){
 				var filePath = env.get('HOME') + '/' + ctx.pathParameters.fileName;
@@ -568,6 +577,7 @@ rs.service()
 				files.writeText(filePath, content);
 				response.setStatus(response.ACCEPTED);
 			})
+			.finally(postProcess.bind(this, "Update"))
 			.before(validateRequest.bind(this, 'rw'))
 	  		.consumes(["application/json"])
 		.remove(function(ctx, request, response){
@@ -577,6 +587,7 @@ rs.service()
 				response.setStatus(response.NO_CONTENT);
 			})
 			.before(validateRequest.bind(this, 'w'))
+			.finally(postProcess.bind(this, "Delete"))
 	.execute();
 </pre>
 
