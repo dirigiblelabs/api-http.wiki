@@ -50,7 +50,7 @@ A JSON encoded array of entities.
 **Response Body**
 If a single resource creation was request the response has no body (and HTTP code is 204 NO CONTENT). If multiple resource creation has been requested, the response body is JSON encoded Array of the created resources identifiers.
 
-#### Count
+### Count
 **Method**: GET
 **Headers**  
 - `Accept: application-json`  
