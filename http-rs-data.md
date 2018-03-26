@@ -10,8 +10,17 @@
 - `Accept: application-json`  
 
 **Query String Parameters**
-- $expand (optional): if provided, the response payload will include also this entity's associations if any.
-- $select (optional): if provided, will list only the specified entity properties. Accepts multiple values delimited with comma (,)
+- `$expand` (optional): optionally, the response payload will include also this entity's associations (if any). use comma as delimiter to specify more than one association to expand or do not supply value to include them all.
+- `$select` (optional): optionally list only the specified entity properties. Accepts multiple values delimited with comma (,).  Invalid property names will yield error. Consult with the DAO ORM definition for the valid property names.
+- `$limit` (optional): optionally limits the returned list to the number of entities specified by this parameter.
+- `$offset` (optional): optionally offsets the returned list with the number of entities specified by this parameter (strips the first $offset number of items in the list). Default is 0 (no offset).
+- `$sort` (optional): optionally sorts (server-side) the returned entities list using the property names provided with this parameter. Use comma for delimiter if more than one. Invalid property names will yield error. Consult with the DAO ORM definition for the valid property names.
+- `$order` (optional): specifies the sort order. Note that this setting is valid only with `$sort` supplied as query string parameter too! Valid values are `asc` (for ascending sort order) or `desc` (for descending sort order). Defaults to `asc`. 
+- `$filter` (optional): specifies properties that will be used in simple string-based filter expressions. Multiple properties can be used delimited with comma. Those that are of type string will be evaluated with `LIKE propertyValue%`. 
+
+> Note that other means of filtering are achieved by using the query string parameters directly. To filter a numeric type of property supply its name as a query string parameter and the numeric filter expression as value. 
+For example, to filter numeric properties of property `sampleNumber` larger than 1 supply `sampleNumber=>1`. For those that are less than 1 use `sampleNumber=<1`. For same as, use `sampleNumber=1`. For NULL comparison use only the property name `...&sampleNumber&..`, which will roughly translate to `sampleNumber IS NULL` (or similiar depending on database dialect and enbtity's ORM mapping)
+
 
 **Body**: DAO ORM specification (json formatted)  
 
