@@ -60,6 +60,7 @@ A JSON encoded array of entities.
 If a single resource creation was request the response has no body (and HTTP code is 204 NO CONTENT). If multiple resource creation has been requested, the response body is JSON encoded Array of the created resources identifiers.
 
 ### Count
+#### Request
 **Method**: GET
 **Headers**  
 - `Accept: application-json`  
@@ -76,9 +77,9 @@ If a single resource creation was request the response has no body (and HTTP cod
 `/{collectionName}/{resourceId}`
 
 ### Update
+#### Request
 **Method**: PUT
 **Headers**  
-- `Content-type: */json`  
 - `Accept: application-json`  
 
 **Query String Parameters**
@@ -92,7 +93,9 @@ If a single resource creation was request the response has no body (and HTTP cod
 - `204 No Content`
 
 ### Delete
+#### Request
 **Method**: DELETE
+
 #### Response
 
 **Response codes**
