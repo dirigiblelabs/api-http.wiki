@@ -8,8 +8,7 @@ var rs = require('http/rs');
 
 // serve GET HTTP requests sent to resource path "" (i.e. directly to hello-api.js)
 rs.service()
-  .resource("")
-    .get(function(ctx, request, response){
+    .get("", function(ctx, request, response){
          response.println("Hello there!");
        })
   .execute();
@@ -25,23 +24,22 @@ First, we requested a new REST service instance from the framework:
 
 `rs.service()`  
 
-Next, we configured the instance to serve HTTP GET requests sent to root path "" using the supplied function:  
+Next, we configured the instance to serve HTTP GET requests sent to root path "", using the supplied function:  
 <pre>
-.resource("")
-  .get(function(ctx, request, response){
+  .get("", function(ctx, request, response){
        response.println("Hello there!");
   })
 </pre>
 
-Technically, configuration is not required to execute a service, but obviously it will do nothing if you don't instruct it what to do. 
+> Technically, configuration is not required to execute a service, but obviously it will do nothing, if you don't instruct it what to do. 
 
-Finally, we run the service:  
+Finally, we run the service and it processes the HTTP request:  
 
 `.execute();`
 
 Now, this is a fairly simplistic example aiming to give you a hint of how you can bring up a REST API to life with **http-rs** and there is a whole lot more that we shall explore in the next sections.
 
-## Creating new REST services
+## Creating new REST services  
 
 `rs.service()`  
 
@@ -49,7 +47,9 @@ Creating new service instances is a simple as invoking `rs.service()`. That retu
 - start configuring rest service (method `resource`) 
 - serve requests (method `execute`) 
  
-and a couple of more advanced activities, which will be reviewed in the [Advanced](#advanced) section below.
+and a couple of more advanced activities, which will be reviewed in the [Advanced](#advanced) section below.  
+
+Additionally, the controller API features (since 3.1.5) also shortcut factory methods that are useful for simplistic configurations (such as the one in our initial example) such as `get(sPath, fServe, arrConsume, arrProduces)`. Read below for more examples how to use.
 
 ## Serving requests
 
@@ -59,6 +59,7 @@ The mechanism for serving requests is implemented in the `HttpController`'s `exe
 
 The `execute` method is defined in the service instance (class `HttpController`) obtained with `rs.service()` and can be triggered with e.g. `rs.service().execute()`. The fluent configuration API also provides numerous references to the method so you can invoke it on any stage. For example,
 
+`rs.service().get("").execute()`  
 `rs.service().resource("").get().execute()`  
 `rs.service().resource("").get().produces(["text/json"]).execute()`  
 
@@ -81,14 +82,14 @@ Refer to the [Advanced](#advanced) section for more details on using configurati
 
 `resource(sPath, oConfiguration?)`
 
-Resources are the top-level configuration objects that represent a server resource, for which we will be defining a protocol. Each resource is identified by a URL on the server. You can have multiple resources per service configuration, provided that their URLs do not overlap.
+Resources are the top-level configuration objects that represent an [HTTP (server) resource](https://en.wikipedia.org/wiki/Web_resource), for which we will be defining a protocol. Each resource is identified by a URL on the server. You can have multiple resources per service configuration, provided that their URLs do not overlap.
 
 > **Resource vs Path vs Resource Path**  
-As per the REST terms, a *resource* is an abstraction or server-side resource that can be a file, a dynamically generated content or a procedure (although the last is considered heresy by purists). It's virtually anything hosted on a server that has address and can be accessed with a standard HTTP method. It is often referred to as '*path*' or '*resource path*' due to its singular most notable identifying characteristic. But to be precise, path is only a property of the resource.   As far as configuration is concerned, the resource defines the configuration scope for which we define method handlers and constraints and is identifiable by its path property.
+As per the REST terms, a *resource* is an abstraction or server-side resource that can be a file, a dynamically generated content or a procedure (although the last is considered heresy by purists). It's virtually anything hosted on a server that has address and can be accessed with a standard HTTP method. It is often referred to as '*path*' or '*resource path*' due to its singular most notable identifying characteristic. But to be precise, path is only a property of the resource. As far as configuration is concerned, the resource defines the configuration scope for which we define method handlers and constraints and is identifiable by its path property.
 
 #### Resource paths and path templates
 
-The sPath string parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
+The `sPath` string parameter of the resource method will serve as the resource URL and it is obviously mandatory. The path is relative to the path of the service script that runs the service. No path, i.e. request directly to the script, is an empty string.
 The path can also be a URL template, i.e. parameterized.  
 For example consider the path template:  
 
@@ -121,7 +122,7 @@ Whichever we consider, we will receive a `ResourceMethod` instance from the invo
 
 `rs.resource('').get().produces(["application/json"]).serve(function(){})`  
 
-Alternatively, as we have already seen, we can supply the serve callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#shortcuts) below):  
+Alternatively, as we have already seen, we can supply the `serve` callback function directly as first argument to the method, which comes in handy if we have nothing more to setup (see [Shortcuts](#shortcuts) below):  
 
 `rs.resource('').get(function(){})`  
 
@@ -132,7 +133,36 @@ The samples here are all for configuring HTTP GET Method but the usage pattern i
 
 #### Shortcuts
 
-You already noticed that instead of explicitly using serve to configure callback for serving the requests we could directly provide the function as argument to the method configuring the HTTP method (e.g. `get`). So why bother provisioning an explicit `serve` function in the first place then? The answer is that `serve` configures only one of the callback functions that are triggered during the request processing flow. And this *shortcut* is handy if it is only `serve` that you are interested into configuring. Of course, nothing prevents you also from using the shortcut and still configure the other callback functions, unless you find it confusing. These are all valid options. Find out more about configuring request processing callback functions in the section dedicated to this.
+You already noticed that instead of explicitly using `serve` to configure callback for serving the requests we could directly provide the function as argument to the method configuring the HTTP method (e.g. `get`). So why bother provisioning an explicit `serve` function in the first place then? The answer is that `serve` configures only one of the callback functions that are triggered during the request processing flow. And this *shortcut* is handy if it is only `serve` that you are interested into configuring. Of course, nothing prevents you also from using the shortcut and still configure the other callback functions, unless you find it confusing. These are all valid options. Find out more about configuring request processing callback functions in the section dedicated to this.
+
+When the controller API was discussed, it was mentioned that there are shortcut factory methods that combine a couple operations to produce directly a method handler for a resource path.
+
+**Example**  
+
+<pre>
+rs.service()
+    .get("", function(ctx, request, response){
+       response.print('ok');
+    })
+    .execute();
+</pre>
+
+That would be equivalent to the following:
+
+<pre>
+rs.service()
+    .resource("")
+      .get(function(ctx, request, response){
+         response.print('ok');
+      })
+    .execute();
+</pre>
+
+These shortcut methods share the same names with those in `Resource` that are used for defining HTTP method handlers: `get`,`post`, `put`, `'delete` and its alias `remove`, but differ in signature (first argument is a string for the resource path) and the return type (the `HttpController` instance, instead of `ResourceMethod`).
+
+They are useful as a compact mechanism if you intend to build something simple and simplistic, such as a single resource and one or few handler functions for it. You will not be able to go much further with this API so if you consider anything even slightly more sophisticated you should look into the fluent API of `resource` instead: `rs.service().resource("")`.
+
+> Note that the scope of these shortcut methods is the controller, not the resource. That has effect on the method chaining. For clean code, do not confuse despite the similar names and avoid mixing them.
 
 ### Defining content types that an API consumes and produces
 
@@ -167,7 +197,7 @@ try{
 }
 </pre>
 
-As evident form the flow, it is only the serve event callback handler function that is required to be setup. But if you require fine grained reaction to the other events, you can configure handlers for each of those you are interested in.
+As evident form the flow, it is only the `serve` event callback handler function that is required to be setup. But if you require fine grained reaction to the other events, you can configure handlers for each of those you are interested in.
 Currently, the API supports a single handler function per event so in multiple invocation of a setup method on the same resource method only the last will matter.
 
 ### Defining event handling functions
@@ -286,16 +316,17 @@ Should you require to change this behavior globally you can redefine the functio
 Sometimes it's useful to reuse the method and send error in your handler functions. The standard request processing mechanism in `HttpController` does not account for *logical* errors. It doesn't know for example that a parameter form a client input is out of valid range. For such cases you would normally implement validation either in `before` event handler or in serve. And if you need tighter control on what is sent back, e.g. the HTTP code you wouldn't simply throw an Error but invoke the sendError function with the right parameters yourself. For these purposes the last argument of each event handler function is conveniently the controller instance.
 
 <pre>
-rs.service().get()
-  .before(function(ctx, request, response, methodHandler, controller){
-     //check if requested file exists
-     if(!file.exists()){
-       controller.sendError();
-     }
-  })
-  .serve(function(){
-    //return file content
-  })
+rs.service().resource("")
+  .get()
+    .before(function(ctx, request, response, methodHandler, controller){
+       //check if requested file exists
+       if(!file.exists()){
+         controller.sendError();
+       }
+    })
+    .serve(function(){
+      //return file content
+    })
   
 </pre>
 
@@ -399,7 +430,7 @@ It is also possible to convert between the two:
 
 `rs.service().mappings().find(sPath, sMethod, arrConsumesTypes, arrProducesTypes)`
 
-Suppose you want to redefine a handler definition to e.g. change the serve callback, add a before handler, change or add to the consumes media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource method*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
+Suppose you want to redefine a handler definition to e.g. change the `serve` callback, add a `before` handler, change or add to the `consumes` media types constraint etc. To do that you need a reference to the handler, which is identified by the four parameters - *resource path*, *resource method*, *consumes constraint array* (not necessarily in same order), *produces constraint array* (not necessarily in same order). On a successful search hit you get a reference to the handler definition and can perform changes on it. 
 
 Example:
 <pre>
@@ -435,6 +466,7 @@ svc.mapings()
       .consumes(['application/json', 'text/json']) 
       .produces(['application/json']) 
       .serve(function(){});
+
 var handler = svc.mapings().find("", "post", ['text/json', 'application/json'], ['application/json']);
 </pre>
 
@@ -479,9 +511,9 @@ Schema:
 - methodString is a string for the HTTP resource method. There could be 0 or more such non-overlapping members.  
 - The value of methodString is an array of 0 or more objects, each defining a request method processing that will be executed under unique conditions (constraints) that match the request. 
 - A component in the methodString array, can consist of constraints (consumes, produces) and request processing flow event handlers (before, serve, catch, finally)  
-- consumes value is an array of 0 or more strings, each a valid MIME type string formatted as types/subtype. Can be undefined.
-- produces value is an array of 0 or more strings, each a valid MIME type string formatted as types/subtype. Can be undefined.
-- before, serve, catch and finally values are functions. Except for the serve function, the rest can be undefined.
+- `consumes` value is an array of 0 or more strings, each a valid MIME type string formatted as `types/subtype`. Can be undefined.
+- `produces` value is an array of 0 or more strings, each a valid MIME type string formatted as `types/subtype`. Can be undefined.
+- `before`, `serve`, `catch` and `finally` values are functions. Except for the `serve` function, the rest can be `undefined`.
 
 ## Building a CRUD rest service
 The code snippet below shows a sample design for a REST API for simple CRUD file operations. It has illustrative purposes.  
