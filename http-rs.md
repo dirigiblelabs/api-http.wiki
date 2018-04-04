@@ -135,11 +135,16 @@ The samples here are all for configuring HTTP GET Method but the usage pattern i
 
 #### Shortcuts
 
-You already noticed that instead of explicitly using `serve` to configure callback for serving the requests we could directly provide the function as argument to the method configuring the HTTP method (e.g. `get`). So why bother provisioning an explicit `serve` function in the first place then? The answer is that `serve` configures only one of the callback functions that are triggered during the request processing flow. And this *shortcut* is handy if it is only `serve` that you are interested into configuring. Of course, nothing prevents you also from using the shortcut and still configure the other callback functions, unless you find it confusing. These are all valid options. Find out more about configuring request processing callback functions in the section dedicated to this.
+You already noticed that instead of explicitly using `serve` to configure callback for serving the requests we could directly provide the function as argument to the method configuring the HTTP method (e.g. `get`). 
+
+`rs.resource('').get(function(){})`   
+`rs.resource('').get().serve(function(){})` 
+
+So why bother provisioning an explicit `serve` function in the first place then? The answer is that `serve` configures only one of the callback functions that are triggered during the request processing flow. And this *shortcut* is handy if it is only `serve` that you are interested into configuring. Of course, nothing prevents you also from using the shortcut and still configure the other callback functions, unless you find it confusing. These are all valid options. Find out more about configuring request processing callback functions in the section dedicated to this.
 
 When the controller API was discussed, it was mentioned that there are shortcut factory methods that combine a couple operations to produce directly a method handler for a resource path.
 
-**Example**  
+Example
 
 <pre>
 rs.service()
