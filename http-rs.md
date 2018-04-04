@@ -8,7 +8,8 @@ var rs = require('http/rs');
 
 // serve GET HTTP requests sent to resource path "" (i.e. directly to hello-api.js)
 rs.service()
-    .get("", function(ctx, request, response){
+    .resource("")
+      .get("", function(ctx, request, response){
          response.println("Hello there!");
        })
   .execute();
@@ -26,9 +27,10 @@ First, we requested a new REST service instance from the framework:
 
 Next, we configured the instance to serve HTTP GET requests sent to root path "", using the supplied function:  
 <pre>
-  .get("", function(ctx, request, response){
+  .resource("")
+    .get(function(ctx, request, response){
        response.println("Hello there!");
-  })
+    })
 </pre>
 
 > Technically, configuration is not required to execute a service, but obviously it will do nothing, if you don't instruct it what to do. 
