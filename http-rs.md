@@ -641,7 +641,7 @@ In progress. Check back later.
 ### execute(request?, response?)
 ### mappings()
  - returns ResourceMappings
-### sendError()
+### sendError(httpErrorCode?, applicationErrorCode?, errorName?, errorDetails?)
 ### closeResponse()
 
 ## ResourceMappings
